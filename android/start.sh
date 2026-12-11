@@ -1,27 +1,38 @@
 #!/bin/sh
-# start.sh — PORTABLE (POSIX sh). Sebelumnya memakai path bash Termux
-# sehingga gagal di nanoMuse. Sekarang jalan di Termux maupun nanoMuse.
+# sortir-start — mulai bekerja. Portable (POSIX sh), jalan di Termux & nanoMuse.
+#
+# Perbaikan dari versi sebelumnya:
+#   - nama perintah tidak lagi 'start' (rawan bentrok) -> gunakan `sortir start`
+#   - memanggil preflight: berhenti dengan pesan jelas kalau izin belum siap
+#   - membuka aplikasi SATU PER SATU lalu berhenti sejenak, bukan menumpuk
+#     4 aplikasi sekaligus (yang membuat 3 di antaranya langsung cached)
+#   - menjalankan watchdog, bukan watcher langsung (auto-restart)
 REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DATA_DIR="$REPO_DIR/data"
 mkdir -p "$DATA_DIR"
 
+PY=python3
+command -v python3 >/dev/null 2>&1 || PY=python
+
+# ---------- 1. prasyarat ----------
+if ! $PY "$REPO_DIR/android/preflight.py"; then
+  echo ""
+  echo "Perintah dihentikan. Bereskan masalah di atas lalu jalankan lagi."
+  exit 1
+fi
+
 # wake-lock hanya ada di Termux
 command -v termux-wake-lock >/dev/null 2>&1 && termux-wake-lock 2>/dev/null
-touch "$DATA_DIR/RUNNING"
 
-# ---------- daftar app yang dipantau ----------
-# Watcher memakai tag (lalamove/gojek/grab/maxim). File tidak ditimpa bila
-# sudah ada, supaya daftar pilihan manual pengguna tetap dipertahankan.
-if [ ! -f "$DATA_DIR/ENABLED_APPS" ]; then
-  printf '%s' "lalamove,gojek,grab,maxim" > "$DATA_DIR/ENABLED_APPS"
+# ---------- 2. daftar aplikasi ----------
+ENABLED="lalamove,gojek,grab,maxim"
+if [ -f "$DATA_DIR/ENABLED_APPS" ]; then
+  ENABLED="$(cat "$DATA_DIR/ENABLED_APPS")"
 fi
-ENABLED="$(cat "$DATA_DIR/ENABLED_APPS")"
+printf '%s' "$ENABLED" > "$DATA_DIR/ENABLED_APPS"
+echo "Aplikasi dipantau: $ENABLED"
 
-echo "App dipantau: $ENABLED"
-
-# ---------- buka aplikasi driver ----------
-# nanoMuse: android-open tersedia. Termux: am/monkey bila ada. Tanpa keduanya:
-# lewati (watcher tetap membaca notifikasi app yang sudah kamu buka sendiri).
+# ---------- 3. buka aplikasi satu per satu ----------
 open_app() {
   pkg="$1"
   if command -v android-open >/dev/null 2>&1; then
@@ -33,35 +44,31 @@ open_app() {
   fi
 }
 
-if command -v android-open >/dev/null 2>&1 || command -v am >/dev/null 2>&1; then
-  echo "Membuka aplikasi driver..."
+if [ -f "$DATA_DIR/AUTO_OPEN_APPS" ]; then
+  echo "Membuka aplikasi driver satu per satu..."
   for pkg in com.lalamove.global.driver.sea com.gojek.partner \
              com.grabtaxi.driver2 com.taxsee.driver; do
+    echo "  - $pkg"
     open_app "$pkg"
-    sleep 1
+    sleep 3
   done
 else
-  echo "Tidak ada cara membuka app di perangkat ini — buka manual 4 aplikasi."
+  echo "(buka aplikasi driver manual; aktifkan otomatis dengan: touch data/AUTO_OPEN_APPS)"
 fi
 
-# ---------- jalankan watcher ----------
-ALREADY_RUNNING=0
-if command -v pgrep >/dev/null 2>&1; then
-  pgrep -f "android/watcher.py" >/dev/null 2>&1 && ALREADY_RUNNING=1
-fi
-if [ "$ALREADY_RUNNING" -eq 0 ]; then
-  nohup sh -c '
-    while [ -f "'"$DATA_DIR"'/RUNNING" ]; do
-      python3 "'"$REPO_DIR"'/android/watcher.py" >> "'"$DATA_DIR"'/watcher.out" 2>&1
-      [ -f "'"$DATA_DIR"'/RUNNING" ] && sleep 2
-    done
-  ' >/dev/null 2>&1 &
-  sleep 2
-fi
+# ---------- 4. jalankan watchdog ----------
+pkill -f "android/watchdog.py" 2>/dev/null
+pkill -f "android/watcher.py" 2>/dev/null
+rm -f "$DATA_DIR/watcher.pid"
+: > "$DATA_DIR/RUNNING"
+nohup $PY "$REPO_DIR/android/watchdog.py" >> "$DATA_DIR/watchdog.out" 2>&1 &
+sleep 3
 
-command -v termux-notification >/dev/null 2>&1 && \
-  termux-notification --id sortir-status --title "Sortir AKTIF" \
-    --content "Mesin sortir berjalan. Ketik stop untuk berhenti." 2>/dev/null
-
-echo "[OK] sortir otomatis aktif."
-echo "Ketik 'stop' / sh android/stop.sh untuk berhenti."
+if [ -f "$DATA_DIR/watcher.pid" ]; then
+  echo "[OK] Sortir aktif (watchdog + watcher)."
+else
+  echo "[!] Watchdog tidak menulis PID. Periksa $DATA_DIR/watchdog.out"
+  exit 1
+fi
+echo "Status: $PY $REPO_DIR/cli.py --status"
+echo "Berhenti: sortir stop"

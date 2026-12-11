@@ -1,0 +1,11 @@
+{
+  "_keterangan": "Salin ke data/rules.json lalu ubah sesuai daerahmu. Kosongkan = pakai bawaan.",
+  "commission": 0.08,
+  "min_profit": 15000,
+  "min_hourly": 28000,
+  "min_dropoff_car": 5.0,
+  "min_dropoff_goods": 9.0,
+  "max_pickup_ratio": 0.5,
+  "super_short_km": 8.0,
+  "city_speed_kmh": 30.0
+}

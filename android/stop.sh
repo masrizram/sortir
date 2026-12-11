@@ -1,11 +1,14 @@
-#!/data/data/com.termux/files/usr/bin/bash
-REPO_DIR="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+#!/bin/sh
+# sortir-stop — berhenti bekerja. Portable (POSIX sh).
+REPO_DIR="$(cd "$(dirname "$0")/.." && pwd)"
 DATA_DIR="$REPO_DIR/data"
 
+# hapus RUNNING dulu supaya watchdog berhenti sendiri
 rm -f "$DATA_DIR/RUNNING"
-pkill -f "android/watcher.py" 2>/dev/null || true
-termux-wake-unlock 2>/dev/null || true
+sleep 2
+pkill -f "android/watchdog.py" 2>/dev/null
+pkill -f "android/watcher.py" 2>/dev/null
+rm -f "$DATA_DIR/watcher.pid"
+command -v termux-wake-unlock >/dev/null 2>&1 && termux-wake-unlock 2>/dev/null
 
-termux-notification --id sortir-status   --title "Sortir BERHENTI"   --content "Mesin sortir dimatikan." 2>/dev/null || true
-
-echo "[STOP] Mesin sortir dimatikan."
+echo "Sortir dihentikan. Pemantau order mati, wake-lock dilepas."

@@ -1,60 +1,141 @@
-# Sortir — Filter Order Otomatis Multi-Aplikasi Driver (Android Termux)
+# Sortir — Filter Order Otomatis Multi-Aplikasi Driver
 
-Sistem sortir order otomatis untuk driver online (**Lalamove, GoPartner/Gojek, Grab Driver, Maxim**) yang menghitung laba bersih riil berdasarkan konsumsi BBM & biaya perawatan kendaraan (default: **Toyota Veloz 1.5 — Rp1.433/km**).
+Menghitung **untung atau rugi** sebuah order (Lalamove, Gojek, Grab, Maxim)
+**sebelum** kamu menerimanya. Argo per km tidak membayar jarak jemput —
+untuk mobil, jarak jemput + BBM + servis bisa menghabiskan seluruh argo.
 
-## Alur Pemakaian di Termux
+Default kendaraan: **Toyota Veloz 1.5 (2015) — biaya jalan Rp1.433/km**.
 
-### 1. Clone & Install (Cukup 1 Kali)
-```bash
-git clone <URL_REPO_ANDA> sortir
-cd sortir
-bash install.sh
-```
+## Bukti nyata (diuji di HP, bukan teori)
 
-### 2. Mulai Bekerja
-Cukup ketik perintah berikut di Termux dari folder mana saja:
-```bash
-start
-```
-Sistem akan otomatis:
-- Mengaktifkan `termux-wake-lock` agar CPU tidak tidur saat layar mati.
-- Membuka **4 aplikasi driver** sekaligus (Lalamove, GoPartner/Gojek, Grab Driver, Maxim).
-- Menjalankan mesin sortir otomatis di *background* dan mengirim notifikasi prioritas (`TAKE` / `REJECT`) setiap kali ada order masuk.
-
-### 3. Berhenti Bekerja
-Cukup ketik:
-```bash
-stop
-```
-Sistem akan menghentikan pemantau order dan melepas `wake-lock` agar baterai kembali hemat.
+| Order | Tarif terlihat | Laba sebenarnya | Putusan |
+|---|---|---|---|
+| GoCar 18,2 km jemput + 18,2 km hantar | Rp52.000 | **−Rp4.333** | TOLAK |
+| Lalamove Cimanggis → Kalideres (40 km) | Rp69.700 | **+Rp825** | TOLAK |
+| Lalamove Cimanggis → Pamulang | Rp78.541 | **+Rp39.578** | AMBIL |
+| Lalamove Cipayung → Sukmajaya | Rp63.200 | **−Rp6.000** | TOLAK |
 
 ---
 
-## Fitur Opsional
-- **Auto-Open Layar Order:** `touch data/AUTO_OPEN` (otomatis membuka aplikasi saat notifikasi order masuk).
-- **Auto-Tap Order Menguntungkan (butuh ADB Wireless / Shizuku / Root):** `touch data/AUTO_TAP` (dilindungi 5 lapis pengaman anti salah tekan).
-- **Cek Manual via CLI:** `python3 cli.py 3.9 18.9 78541 --goods`
-- **Cek via Telegram Bot (iPhone/Android):** jalankan `TELEGRAM_BOT_TOKEN=xxx TELEGRAM_ALLOWED_USERS=id_anda python3 bot/telegram_bot.py`
-- **Uji Perangkat Nyata:** `python3 tests/uji_nyata.py` (buka tiap app driver & pastikan layarnya terbaca)
-- **Safe-Tap Manual:** `python3 android/safe_tap.py` (dry-run) / `--tap` (tekan sungguhan) / `--calibrate` (rekam posisi tombol)
+## 1. Pasang
+
+```bash
+git clone https://github.com/masrizram/sortir
+cd sortir
+sh install.sh
+```
+
+Setelah itu tersedia perintah **`sortir`** (bukan `start`/`stop` yang rawan
+bentrok dengan alias shell lain):
+
+```bash
+sortir check     # cek izin & prasyarat
+sortir start     # mulai bekerja
+sortir status    # lihat daemon, PID, keputusan terakhir
+sortir stop      # berhenti
+```
+
+Kalau `sortir` tidak masuk PATH, jalankan langsung: `sh android/start.sh`.
+
+## 2. Syarat izin (dicek otomatis oleh `sortir check`)
+
+| Kebutuhan | Di nanoMuse | Di Termux |
+|---|---|---|
+| Baca notifikasi | izin Notification Access | Termux:API + izin Notification Access |
+| Lokasi | izin Lokasi | Termux:API + izin Lokasi |
+| Baca layar (opsional) | Accessibility nanoMuse | Shizuku/root/adb |
+| Baterai | tidak perlu | matikan Battery Optimization |
+
+`sortir start` **berhenti dengan pesan jelas** kalau salah satu belum siap —
+tidak lagi jalan diam-diam tanpa memantau apa pun.
+
+## 3. Struktur
+
+```
+sortir/
+├── cli.py            kalkulator + `--status`
+├── core/             engine hitung (portable, tanpa Android)
+│   ├── engine.py     laba, putusan, parser layar
+│   ├── vehicles.py   profil kendaraan
+│   └── districts.py  koordinat kecamatan Jabodetabek
+├── android/          lapisan OS (nanoMuse / Termux)
+│   ├── preflight.py  cek izin sebelum start
+│   ├── start.sh      mulai (POSIX sh)
+│   ├── stop.sh       berhenti
+│   ├── watchdog.py   auto-restart watcher
+│   ├── watcher.py    daemon pemantau
+│   ├── lock.py       mutex anti salah-tekan
+│   ├── bridge.py     jembatan ke Android
+│   └── safe_tap.py   tap aman (EKSPERIMENTAL)
+├── bot/
+│   ├── telegram_bot.py  bot kalkulator
+│   └── sambung.py       jembatan daemon -> Telegram
+├── tests/
+│   ├── test_uat.py      13 kasus order nyata
+│   ├── test_full_e2e.py 6 tes alur
+│   └── uji_nyata.py     buka-tiap-app di HP
+└── data/             konfigurasi & log (tidak di-commit)
+```
+
+## 4. Konfigurasi
+
+| File | Fungsi | Contoh |
+|---|---|---|
+| `data/VEHICLE` | kendaraan aktif | lihat `data/VEHICLE.example` |
+| `data/ENABLED_APPS` | aplikasi dipantau | `lalamove,gojek,grab,maxim` |
+| `data/rules.json` | ubah aturan | lihat `data/rules.example.json` |
+| `data/AUTO_OPEN_APPS` | buka app otomatis saat start | `touch data/AUTO_OPEN_APPS` |
+| `data/AUTO_TAP` | **eksperimental** — jangan dipakai sebelum `safe_tap.py` dikalibrasi | |
+
+## 5. Bot Telegram (memantau dari HP lain)
+
+```bash
+export TELEGRAM_BOT_TOKEN=123456789:ABCdef...
+export TELEGRAM_CHAT_ID=123456789
+python3 bot/sambung.py
+```
+
+Perintah di bot: `/kerja`, `/stop`, `/status`, `/terakhir`.
+Setiap keputusan **TAKE** diteruskan otomatis (tanpa dobel).
+
+## 6. Ganti kendaraan
+
+Edit `core/vehicles.py`, atau pilih saat menghitung:
+
+```bash
+python3 cli.py --vehicles
+python3 cli.py --vehicle brio_2018 3.9 18.9 78541 --goods
+```
+
+Profil tersedia: Veloz 2015, Avanza 2012, Ertiga 2019, Brio 2018,
+Xpander 2021, BeAT (motor).
+
+## 7. Batasan yang harus diketahui (jujur)
+
+1. **Jarak dihitung lurus × 1,3** → error ±15–20% (±Rp4.000/order).
+2. **Kecepatan statis 30 km/jam** → kalau macet, laba/jam turun ~33%.
+3. **Koordinat kecamatan = pusat kecamatan** → bisa meleset 1–3 km.
+4. **Gojek & Grab tidak menampilkan jarak hantar** → diestimasi dari tarif.
+5. **Buka otomatis tidak selalu berhasil**: Grab (App Bundle) dan Maxim
+   kadang hanya mengangkat task tanpa menampilkan layar. Lalamove & Gojek
+   paling andal. Kegagalan **dilaporkan sebagai False**, tidak dipalsukan.
+6. **AUTO_TAP berstatus eksperimental.** Butuh kalibrasi:
+   `python3 android/safe_tap.py --calibrate` saat layar order tampil.
+   Sampai itu dilakukan, jangan aktifkan `data/AUTO_TAP`.
+7. **Satu app di depan layar per waktu** — batas Android, bukan batas kode.
+8. **Akun**: aplikator melarang otomasi penekanan tombol. Risiko suspend
+   ditanggung pengguna.
+
+## 8. Kontribusi
+
+Tes wajib lulus sebelum PR:
+
+```bash
+python3 tests/test_uat.py        # 13/13
+python3 tests/test_full_e2e.py   # 6/6
+python3 tests/uji_nyata.py       # di HP sungguhan
+```
 
 ## Lisensi
 
-MIT — lihat [LICENSE](LICENSE). Kontribusi dipersilakan, terutama penambahan koordinat kecamatan di luar Jabodetabek.
-
-## Konfigurasi Per-Driver (folder `data/`)
-
-| File | Isi | Fungsi |
-|------|-----|--------|
-| `data/VEHICLE` | satu baris kode kendaraan, mis. `beat_motor` | Kendaraan aktif (lihat daftar: `python3 cli.py --vehicles`) |
-| `data/rules.json` | JSON override aturan, mis. `{"min_dropoff_goods": 7.0, "city_speed_kmh": 25.0}` | Sesuaikan aturan sortir dengan daerah/tarif setempat |
-| `data/ENABLED_APPS` | tag dipisah koma, mis. `lalamove,gojek` | Ditulis otomatis oleh `start` sesuai aplikasi yang terdeteksi terpasang; boleh diedit manual |
-| `data/AUTO_OPEN` / `data/AUTO_TAP` | file kosong (buat dengan `touch`) | Aktifkan buka-otomatis / tap-otomatis |
-
-## Batasan yang Diketahui (baca sebelum pakai)
-
-- **Cakupan wilayah:** database kecamatan bawaan mencakup Jabodetabek + Bogor/Tangerang/Bekasi. Wilayah lain → notifikasi "MANUAL CHECK". Tambahkan koordinat di `core/districts.py` (PR dipersilakan).
-- **Aturan bawaan** dityetel untuk Jabodetabek (kecepatan kota 30 km/jam, tarif 2024). Driver di luar wilayah itu sebaiknya menyetel `data/rules.json` sendiri.
-- **Deteksi aplikasi terpasang & buka-otomatis** butuh akses root atau ADB. Tanpa itu, `start` tetap memantau keempat aplikasi (yang tidak terpasang tidak akan mengirim notifikasi — aman).
-- **Auto-Tap** diuji di layar uji sintetis; tata letak tombol tiap versi aplikasi bisa berubah. Mulai dengan `AUTO_OPEN` (tap manual) dulu, gunakan `AUTO_TAP` setelah yakin, dan kalibrasi posisi tombol via `data/calibration.json` bila perlu.
-- **Keamanan bot Telegram:** wajib set `TELEGRAM_ALLOWED_USERS` — tanpa itu bot menolak semua user.
+MIT — lihat `LICENSE`.

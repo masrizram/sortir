@@ -14,14 +14,52 @@ from vehicles import VEHICLES
 from districts import DISTRICTS
 
 
+def status():
+    """Status daemon: hidup/mati, PID, aplikasi, log terakhir."""
+    import os
+    import time
+    base = os.path.dirname(os.path.abspath(__file__))
+    data = os.path.join(base, "data")
+    running = os.path.join(data, "RUNNING")
+    pidfile = os.path.join(data, "watcher.pid")
+    print("=== STATUS SORTIR ===")
+    print("RUNNING flag : %s" % ("ada" if os.path.exists(running) else "tidak ada"))
+    pid = None
+    try:
+        pid = int(open(pidfile).read().strip())
+    except Exception:
+        pass
+    if pid:
+        alive = os.path.exists("/proc/%d" % pid)
+        print("watcher PID  : %d (%s)" % (pid, "hidup" if alive else "MATI"))
+    else:
+        print("watcher PID  : -")
+    apps = os.path.join(data, "ENABLED_APPS")
+    if os.path.exists(apps):
+        print("aplikasi     : %s" % open(apps).read().strip())
+    for nama in ("decisions.log", "watchdog.log"):
+        f = os.path.join(data, nama)
+        if os.path.exists(f):
+            baris = open(f).read().strip().split("\n")[-3:]
+            print("--- %s (3 terakhir) ---" % nama)
+            for b in baris:
+                if b:
+                    print("  " + b)
+
+
 def main():
     ap = argparse.ArgumentParser(description="Ride-hailing order filter")
     ap.add_argument("numbers", nargs="*", type=float)
     ap.add_argument("--goods", action="store_true")
     ap.add_argument("--vehicle", default=None)
     ap.add_argument("--vehicles", action="store_true")
+    ap.add_argument("--status", action="store_true", help="status daemon pemantau")
     ap.add_argument("--route", nargs=4, metavar=("CURRENT_POS", "ORIGIN", "DEST", "FARE"))
     args = ap.parse_args()
+
+    if args.status:
+        status()
+        return
 
     if args.vehicles:
         print("Available vehicles:")

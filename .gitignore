@@ -1,6 +1,7 @@
-__pycache__/
-*.py[cod]
-*$py.class
-.env
 data/*
 !data/.gitkeep
+!data/*.example
+!data/*.example.json
+.env
+__pycache__/
+*.pyc

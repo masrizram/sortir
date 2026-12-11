@@ -16,6 +16,7 @@ from bridge import (
     send_notification, launch_app, get_screen_info, env_status, open_package
 )
 import safe_tap
+from lock import Lock
 
 DATA_DIR = os.path.join(BASE, "data")
 RUNNING_FLAG = os.path.join(DATA_DIR, "RUNNING")
@@ -93,6 +94,15 @@ def get_notification_orders(nodes):
 
 
 def handle_lalamove(pos, title, body):
+    # KUNCI GLOBAL: satu siklus buka-baca-tekan pada satu waktu (#6)
+    with Lock(timeout=6) as ok:
+        if not ok:
+            append_log("[Lalamove] lewat: proses lain sedang menangani order (mutex)")
+            return True
+        return _handle_lalamove(pos, title, body)
+
+
+def _handle_lalamove(pos, title, body):
     m = re.match(r"\[.*?\]\s*(.+?)\s*>\s*(.+)", title)
     mf = re.search(r"Rp\s*([\d.]{4,})", body)
     if not (m and mf and pos):
@@ -127,6 +137,14 @@ def handle_lalamove(pos, title, body):
 
 
 def handle_passenger_app(tag, title, body, pkg_override=None):
+    with Lock(timeout=6) as ok:
+        if not ok:
+            append_log(f"[{tag}] lewat: proses lain sedang menangani order (mutex)")
+            return True
+        return _handle_passenger_app(tag, title, body, pkg_override)
+
+
+def _handle_passenger_app(tag, title, body, pkg_override=None):
     combined = f"{title} {body}".lower()
     if not any(kw in combined for kw in ORDER_KEYWORDS):
         return False
