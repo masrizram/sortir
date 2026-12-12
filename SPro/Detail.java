@@ -7,7 +7,7 @@ public class Detail extends Activity{
  return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  static void say(Context c,String s){Toast.makeText(c,s,Toast.LENGTH_LONG).show();}
  protected void onCreate(Bundle b){super.onCreate(b);int token=++generation;Intent i=getIntent();String r=i.getStringExtra("r");int f=i.getIntExtra("f",0);
- if(b!=null||!Main.live||SystemClock.elapsedRealtime()-i.getLongExtra("time",0)>23000){say(this,"Sesi atau tawaran sudah berakhir");finish();return;}
+ if(b!=null||(getSharedPreferences("ui",0).getInt("apps",15)&1)==0||!Main.live||SystemClock.elapsedRealtime()-i.getLongExtra("time",0)>23000){say(this,"Sesi atau tawaran sudah berakhir");finish();return;}
  PendingIntent p=i.getParcelableExtra("original"); boolean opened=false;
  if(p!=null)try{p.send();opened=true;}catch(Exception ignored){}
  if(!opened)try{startActivity(getPackageManager().getLaunchIntentForPackage(Rules.packages[0]));opened=true;}catch(Exception ignored){}
@@ -24,7 +24,7 @@ public class Detail extends Activity{
  for(int j=0;j<x.getChildCount();j++)text+=" "+walk(x.getChild(j),depth+1);
  if(depth>0&&before==hits.size()&&x.isClickable()&&x.isEnabled()&&!x.isScrollable()&&!x.isCheckable()&&(!blocked||Match.clean(text).contains("pesanan segera"))&&Match.clean(text).contains("barang")&&text.toLowerCase().indexOf("pesanan segera")==text.toLowerCase().lastIndexOf("pesanan segera")&&text.length()<700&&Match.fits(r,f,text))hits.add(x);
  return text;}
- public void run(){Main.Screen s=service;if(s==null||token!=generation||!Main.live)return;
+ public void run(){Main.Screen s=service;if(s==null||token!=generation||!Main.live||(s.getSharedPreferences("ui",0).getInt("apps",15)&1)==0)return;
  try{hits.clear();count=0;detail=false;AccessibilityNodeInfo root=s.getRootInActiveWindow();String all=walk(root,0);if(detail||Cards.detail(all)){if(Rules.fare(all)==f&&Match.clean(all).contains(r.split(" → ")[0])&&Match.clean(all).contains(r.split(" → ")[1]))say(s,"Detail cocok: "+r+" · "+Rules.rp(f));else say(s,"Pastikan detail: "+r+" · "+Rules.rp(f));return;}if(clicked){if(++n<17)h.postDelayed(this,220);else say(s,"Detail belum terkonfirmasi: "+r);return;}
  if(hits.size()>1){say(s,"Lebih dari satu kecocokan: "+r+" "+Rules.rp(f));return;}
  if(hits.size()==1){AccessibilityNodeInfo x=hits.get(0);if(x.refresh()&&x.isVisibleToUser()&&x.isClickable()&&x.isEnabled()&&x.performAction(AccessibilityNodeInfo.ACTION_CLICK)){clicked=true;h.postDelayed(this,320);return;}}
