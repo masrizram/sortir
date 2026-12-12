@@ -14,9 +14,9 @@ import java.util.regex.*;
 import static id.masrizram.sortir.Rules.*;
 public class Main extends Activity {
  static Map<String,Distance> recent=new HashMap<>();static boolean live,screen,inbox; static Location loc;
- static final int mint=0xff5EEAD4,bg=0xff0B0F0E,white=0xffF2F7F5,muted=0xffB1C3BC;
- static final int panel=0xff131A18,raised=0xff1A2421,border=0xff24322E,coral=0xffFCA5A5,gold=0xffF59E0B;
- static final int radius=18,buttonHeight=52;
+ static final int mint=0xff59d9ac,bg=0xff0B0F0E,white=0xffF2F7F5,muted=0xffB1C3BC;
+ static final int panel=0xff1a1e22,raised=0xff30383e,border=0xff353c41,coral=0xffFCA5A5,gold=0xffF59E0B;
+ static final int radius=11,buttonHeight=48;
  TextView access,connection;TextView[] chips=new TextView[3];Switch[] switches=new Switch[4];
  LinearLayout section;
  int decision,platform;
@@ -48,21 +48,42 @@ public class Main extends Activity {
  }
  void more(String caption,String full){TextView v=navItem(caption);v.setTextSize(13);v.setTextColor(muted);v.setOnClickListener(x->new AlertDialog.Builder(this).setTitle(caption).setMessage(full).setPositiveButton("Tutup",null).show());}
  void pill(TextView v,int color){v.setBackground(shape((color&0xffffff)|0x21000000,22));v.setTextColor(color);v.setGravity(Gravity.CENTER);v.setPadding(dp(9),dp(5),dp(9),dp(5));}
- void filters(boolean byApp){
+ TextView heading;TextView[] quick=new TextView[8];
+ void filters(boolean ignored){
   HorizontalScrollView sc=new HorizontalScrollView(this);sc.setHorizontalScrollBarEnabled(false);box.addView(sc,-1,-2);
-  LinearLayout bar=new LinearLayout(this);sc.addView(bar);String[] opts=byApp?platforms:kinds;
-  for(int j=0;j<opts.length;j++){
-   final int k=j;TextView chip=caption(bar,opts[j],14,white);chip.setMinHeight(dp(48));
-   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,0,dp(8),dp(8));chip.setLayoutParams(lp);
-   chip.setOnClickListener(v->{if(byApp)platform=k;else decision=k;paintFilters(bar,k);rendered=null;h.removeCallbacks(refresh);refresh.run();});
-  }paintFilters(bar,byApp?platform:decision);
+  LinearLayout bar=new LinearLayout(this);sc.addView(bar);
+  for(int i=0;i<8;i++){
+   final int k=i;TextView v=quick[i]=caption(bar,i<4?kinds[i]:platforms[i-3],13,muted);
+   LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-2,-2);lp.setMargins(0,dp(6),dp(6),dp(8));v.setLayoutParams(lp);v.setMinHeight(dp(36));
+   v.setOnClickListener(x->{if(k==0){decision=platform=0;}else if(k<=3)decision=decision==k?0:k;else platform=platform==k-3?0:k-3;rendered=null;h.removeCallbacks(refresh);refresh.run();});
+  }
  }
- void paintFilters(LinearLayout bar,int selected){for(int i=0;i<bar.getChildCount();i++){
-  TextView v=(TextView)bar.getChildAt(i);v.setSelected(i==selected);pill(v,i==selected?mint:muted);if(i!=selected)v.setBackground(shape(panel,22));else v.setText("✓ "+v.getText().toString().replace("✓ ",""));if(i!=selected)v.setText(v.getText().toString().replace("✓ ",""));}}
- void kv(LinearLayout parent,String key,String value){LinearLayout r=strip(parent);TextView k=cell(r,key,14,muted);k.setGravity(Gravity.CENTER_VERTICAL);TextView v=cell(r,value,15,white);v.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);k.setMinHeight(dp(38));v.setMinHeight(dp(38));}
+ void paint(SharedPreferences p){for(int i=0;i<8;i++){
+  TextView v=quick[i];boolean selected=i==0?decision==0&&platform==0:i<4?decision==i:platform==i-3;
+  if(i>0&&i<4)v.setText(kinds[i]+" ("+p.getInt(kinds[i].toUpperCase(Locale.ROOT),0)+")");
+  v.setSelected(selected);pill(v,i==1?mint:i==2?gold:i==3?coral:muted);v.setBackground(shape(selected?0xff36c390:panel,20));if(selected)v.setTextColor(bg);
+ }}
+ TextView tag(LinearLayout r,String label,int color,int fill){TextView v=caption(r,label,13,color);v.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));v.setPadding(dp(8),dp(4),dp(8),dp(4));v.setBackground(shape(fill,14));return v;}
+ TextView outline(LinearLayout r,String label){TextView v=caption(r,label+"  ›",15,mint);v.setGravity(Gravity.CENTER);v.setMinHeight(dp(46));v.setBackground(shape(panel,8));((LinearLayout.LayoutParams)v.getLayoutParams()).topMargin=dp(8);return v;}
+ void kv(LinearLayout parent,String key,String value){View line=new View(this);line.setBackgroundColor(border);parent.addView(line,-1,dp(1));LinearLayout r=strip(parent);r.setPadding(0,dp(6),0,dp(6));TextView k=caption(r,key,13,muted),v=caption(r,value,14,white);k.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1));v.setLayoutParams(new LinearLayout.LayoutParams(0,-2,1.8f));}
  void profile(){Profile p=DriverForm.load(this);LinearLayout r=card(box,panel);
-  kv(r,"Unit",p.car);kv(r,"HPP / km",rp(p.cost));caption(r,"Lalamove",16,mint);kv(r,"Tarif minimum",rp(p.goods));kv(r,"Jemput maksimal",km(p.pickup)+" km");kv(r,"Target / km",rp(2700));
-  caption(r,"Grab • GoCar • Maxim",16,mint);kv(r,"Tarif minimum",rp(p.rides));kv(r,"Jemput maksimal",km(p.ridePickup)+" km");kv(r,"Target / km",rp(3000));kv(r,"Bebas batas jemput",p.exception==0?"Nonaktif":"Mulai "+rp(p.exception));caption(r,"Komisi 8% • Belum termasuk tol, parkir dan waktu tunggu.",13,muted);}
+  tag(r,p.car+" • "+rp(p.cost)+"/km",white,raised);
+  kv(r,"Lalamove",rp(p.goods)+" • maks. "+km(p.pickup)+" km • Rp2.700/km");
+  kv(r,"Grab, GoCar, Maxim",rp(p.rides)+" • maks. "+km(p.ridePickup)+" km • Rp3.000/km");
+  kv(r,"Pengecualian",p.exception==0?"Nonaktif":"Jemput mulai "+rp(p.exception));kv(r,"Komisi","Est. 8%, belum termasuk tol, parkir dan waktu tunggu");outline(r,"Simulasi tarif & jarak").setOnClickListener(v->Simulation.show(this));}
+
+
+
+
+
+
+
+
+
+
+
+
+
 
  void open(String s){try{startActivity(new Intent("android.settings."+s));}catch(Exception e){toast("Buka Setelan Android secara langsung");}}
  void toast(String s){Toast.makeText(this,s,Toast.LENGTH_LONG).show();}
@@ -75,13 +96,13 @@ public class Main extends Activity {
  GradientDrawable shape(int color,int radius){GradientDrawable g=new GradientDrawable();g.setCornerRadius(dp(radius));g.setColor(color);if(color==panel||color==raised)g.setStroke(dp(1),border);return g;}
  LinearLayout strip(LinearLayout parent){LinearLayout r=new LinearLayout(this);r.setGravity(Gravity.CENTER_VERTICAL);parent.addView(r,-1,-2);return r;}
  TextView cell(LinearLayout r,String t,int size,int color){TextView v=new TextView(this);v.setFontFeatureSettings("'tnum' 1");v.setText(t);v.setGravity(Gravity.CENTER);v.setTextSize(size);v.setTextColor(color);v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);v.setMinHeight(dp(52));r.addView(v,new LinearLayout.LayoutParams(0,-2,1));return v;}
- LinearLayout card(LinearLayout parent,int color){LinearLayout r=new LinearLayout(this);r.setOrientation(1);r.setPadding(dp(16),dp(16),dp(16),dp(16));r.setBackground(shape(color,radius));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);parent.addView(r,lp);return r;}
+ LinearLayout card(LinearLayout parent,int color){LinearLayout r=new LinearLayout(this);r.setOrientation(1);r.setPadding(dp(12),dp(12),dp(12),dp(12));r.setBackground(shape(color,radius));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(-1,-2);lp.bottomMargin=dp(12);parent.addView(r,lp);return r;}
  TextView caption(LinearLayout r,String t,int size,int color){TextView v=new TextView(this);v.setFontFeatureSettings("'tnum' 1");v.setText(t);v.setTextSize(size);v.setTextColor(color);v.setPadding(0,dp(3),0,dp(3));r.addView(v,-1,-2);return v;}
  void title(String t){TextView v=caption(box,t,18,white);v.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);v.setPadding(0,dp(12),0,dp(12));}
  LinearLayout[] pages=new LinearLayout[4];
  void page(int n){box=pages[n]=new LinearLayout(this);box.setOrientation(1);box.setPadding(dp(16),dp(8),dp(16),dp(40));}
- void select(int n){tab=n;scroll.removeAllViews();scroll.addView(pages[n]);scroll.scrollTo(0,0);
- for(int i=0;i<4;i++){TextView v=tabs[i];v.setSelected(i==n);v.setTextColor(i==n?mint:muted);v.getCompoundDrawables()[1].setTint(i==n?mint:muted);v.setBackground(shape(i==n?0xff123931:panel,18));}}
+ void select(int n){tab=n;heading.setText(new String[]{"Sortir Pro","Order","Aktivitas","Setelan"}[n]);access.setVisibility(n==0?View.VISIBLE:View.GONE);scroll.removeAllViews();scroll.addView(pages[n]);scroll.scrollTo(0,0);
+ for(int i=0;i<4;i++){TextView v=tabs[i];v.setSelected(i==n);v.setTextColor(i==n?mint:muted);v.getCompoundDrawables()[1].setTint(i==n?mint:muted);v.setBackground(shape(panel,0));}}
  public void onBackPressed(){if(tab!=0)select(0);else super.onBackPressed();}
  protected void onSaveInstanceState(Bundle b){super.onSaveInstanceState(b);b.putInt("tab",tab);}
  static final Map<Integer,PendingIntent> links=new HashMap<>();
@@ -90,26 +111,39 @@ public class Main extends Activity {
   String[] lines=data.split("\\n");String head=lines[0];int at=head.indexOf("Rp");
   int kind=head.contains("GAS")?1:head.contains("SKIP")?3:2;
   if(history&&((decision>0&&kind!=decision)||(platform>0&&!head.contains(platforms[platform]))))return;
-  LinearLayout r=card(parent,history?panel:raised);
+  LinearLayout r=card(parent,panel);
 
  if(data.isEmpty()){caption(r,live?"●   Menunggu tawaran":"Belum ada tawaran",17,live?mint:white);caption(r,live?"Saran akan muncul di sini.":"Mulai sesi untuk memantau order.",14,muted);return;}
- LinearLayout top=strip(r),left=new LinearLayout(this),right=new LinearLayout(this);
- top.setGravity(Gravity.TOP);left.setPadding(0,0,dp(8),0);left.setOrientation(1);right.setOrientation(1);right.setGravity(Gravity.END);
- top.addView(left,new LinearLayout.LayoutParams(0,-2,1));top.addView(right,-2,-2);
- int color=kind==1?mint:kind==2?gold:coral;
- TextView badge=caption(left,kinds[kind].toUpperCase(Locale.ROOT),13,color);badge.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));pill(badge,color);
- String meta=(at<0?head:head.substring(0,at)).replace("GAS"," ").replace("SKIP"," ").replace("CEK"," ").replaceAll(" +"," ").trim();
- caption(r,meta,13,muted).setPadding(0,dp(8),0,dp(4));
- TextView amount=caption(right,at<0?"—":head.substring(at).trim(),history?22:28,white);amount.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
- int max=dp((int)(getResources().getConfiguration().screenWidthDp*.45));amount.setGravity(Gravity.END);amount.setMaxWidth(max);amount.setMaxLines(1);amount.setAutoSizeTextTypeUniformWithConfiguration(13,history?22:28,1,2);
-
+ LinearLayout top=strip(r);int color=kind==1?mint:kind==2?gold:coral;
+ tag(top,head.substring(0,Math.min(8,head.length())),muted,raised);
+ String app=head.contains("•")?head.substring(head.indexOf("•")+1,at>head.indexOf("•")?at:head.length()).trim():"";
+ TextView badge=tag(top,kinds[kind].toUpperCase(Locale.ROOT)+" • "+app,kind==2?bg:white,kind==1?0xff087753:kind==2?gold:0xffbf4143);((LinearLayout.LayoutParams)badge.getLayoutParams()).leftMargin=dp(6);
+ caption(r,at<0?"—":head.substring(at).trim(),30,white).setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
  for(int i=1;i<lines.length;i++){
-  String t=lines[i].replace("? km","belum terbaca");boolean route=t.contains("→"),missing=t.contains("belum terbaca");
-  TextView v=caption(r,t,route?17:14,route?white:i==lines.length-1?color:muted);
-  if(missing){v.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));pill(v,gold);v.setTextSize(12);}
+  String t=lines[i].replace("? km","belum terbaca");
+  if(t.startsWith("Jemput:")&&i+1<lines.length&&lines[i+1].startsWith("Antar:"))t+="  ·  "+lines[++i];
+  if(i==lines.length-1){TextView reason=tag(r,(kind==1?"✓ ":"⚠ ")+t,color,kind==1?0xff15382e:kind==2?0xff392e19:0xff402426);((LinearLayout.LayoutParams)reason.getLayoutParams()).topMargin=dp(6);}
+  else if(t.contains("→")){TextView route=caption(r,t,15,white);route.setCompoundDrawablesWithIntrinsicBounds(android.R.drawable.ic_menu_mylocation,0,0,0);route.setCompoundDrawablePadding(dp(4));}
+  else caption(r,t,13,muted);
  }
+ if(history&&head.contains("Lalamove"))outline(r,links.get(seq)!=null?"Buka Lalamove":"Buka Lalamove secara manual");
+ if(!history){TextView recap=caption(r,"Lihat rekap sesi  ›",15,mint);recap.setMinHeight(dp(44));recap.setGravity(Gravity.CENTER_VERTICAL);recap.setOnClickListener(v->select(2));}
 
- if(head.contains("Lalamove")){TextView link=caption(r,"Buka Lalamove  ›",14,mint);pill(link,mint);((LinearLayout.LayoutParams)link.getLayoutParams()).topMargin=dp(8);link.setMinHeight(dp(48));}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
  PendingIntent target=links.get(seq);
  if(target==null&&data.split("\\n",2)[0].contains("Lalamove")){
 
@@ -125,10 +159,10 @@ public class Main extends Activity {
 
 
  }
- public void onCreate(Bundle b){super.onCreate(b);channels(this);getWindow().setStatusBarColor(bg);getWindow().setNavigationBarColor(panel);
+ public void onCreate(Bundle b){super.onCreate(b);channels(this);getWindow().setStatusBarColor(panel);getWindow().setNavigationBarColor(panel);
  root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(bg);setContentView(root);scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-page(0);LinearLayout brand=strip(box);TextView logo=cell(brand,"Sortir Pro",23,white);logo.setGravity(Gravity.CENTER_VERTICAL);TextView gear=new TextView(this);gear.setText("Atur izin  ›");gear.setGravity(Gravity.CENTER);gear.setTextColor(mint);gear.setMinHeight(dp(48));gear.setMinWidth(dp(88));gear.setOnClickListener(v->wizard());brand.addView(gear);access=gear;
- LinearLayout hero=card(box,raised);
+page(0);LinearLayout brand=strip(root);root.removeView(brand);root.addView(brand,0);brand.setPadding(dp(16),0,dp(16),0);brand.setBackgroundColor(panel);TextView logo=cell(brand,"Sortir Pro",23,white);logo.setGravity(Gravity.CENTER_VERTICAL);TextView gear=new TextView(this);gear.setText("Atur izin  ›");gear.setGravity(Gravity.CENTER);gear.setTextColor(mint);gear.setMinHeight(dp(48));gear.setMinWidth(dp(88));gear.setOnClickListener(v->wizard());brand.addView(gear);access=gear;heading=logo;logo.setTextSize(20);
+ LinearLayout hero=card(box,0xff142e2d);
  summary=caption(hero,"",13,mint);summary.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));state=caption(hero,"",25,white);state.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
  LinearLayout sensors=strip(hero);for(int j=0;j<3;j++){chips[j]=cell(sensors,"",13,muted);((LinearLayout.LayoutParams)chips[j].getLayoutParams()).setMargins(dp(2),dp(6),dp(2),0);}
  chips[0].setOnClickListener(v->open("ACCESSIBILITY_SETTINGS"));chips[1].setOnClickListener(v->{if(!nm(this).areNotificationsEnabled())appSettings();else open("ACTION_NOTIFICATION_LISTENER_SETTINGS");});chips[2].setOnClickListener(v->{if(!gps())appSettings();else open("LOCATION_SOURCE_SETTINGS");});
@@ -137,18 +171,18 @@ page(0);LinearLayout brand=strip(box);TextView logo=cell(brand,"Sortir Pro",23,w
  LinearLayout pair=null;
  for(int i:new int[]{2,1,0,3}){final int bit=1<<i;
  if(i==2||i==0){pair=new LinearLayout(this);pair.setGravity(Gravity.CENTER_VERTICAL);box.addView(pair);}
- Switch sw=switches[i]=new Switch(this);sw.setSwitchMinWidth(dp(38));sw.setSwitchPadding(dp(3));sw.setText(new String[]{"Lalamove","GoCar","GrabCar","Maxim"}[i]);sw.setTextColor(white);sw.setTextSize(14);sw.setChecked((ui.getInt("apps",15)&bit)!=0);sw.setPadding(dp(8),0,dp(6),0);sw.setBackground(shape(panel,radius));sw.setTrackTintList(android.content.res.ColorStateList.valueOf(sw.isChecked()?0xff256655:border));sw.setThumbTintList(android.content.res.ColorStateList.valueOf(sw.isChecked()?mint:muted));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(i%2==0?0:dp(4),0,i%2==0?dp(4):0,dp(8));sw.setMinHeight(dp(56));pair.addView(sw,lp);
+ Switch sw=switches[i]=new Switch(this);sw.setSwitchMinWidth(dp(38));sw.setSwitchPadding(dp(3));sw.setText(new String[]{"Lalamove","GoCar","GrabCar","Maxim"}[i]);sw.setTextColor(white);sw.setTextSize(14);sw.setChecked((ui.getInt("apps",15)&bit)!=0);sw.setPadding(dp(8),0,dp(6),0);sw.setBackground(shape(panel,radius));sw.setTrackTintList(android.content.res.ColorStateList.valueOf(sw.isChecked()?0xff256655:border));sw.setThumbTintList(android.content.res.ColorStateList.valueOf(sw.isChecked()?mint:muted));LinearLayout.LayoutParams lp=new LinearLayout.LayoutParams(0,-2,1);lp.setMargins(i%2==0?0:dp(4),0,i%2==0?dp(4):0,dp(8));sw.setMinHeight(dp(48));pair.addView(sw,lp);
  sw.setOnCheckedChangeListener((v,on)->{int mask=ui.getInt("apps",15);ui.edit().putInt("apps",on?mask|bit:mask&~bit).apply();sw.setThumbTintList(android.content.res.ColorStateList.valueOf(on?mint:muted));sw.setTrackTintList(android.content.res.ColorStateList.valueOf(on?0xff256655:border));Hud.clear();nm(this).cancel(40);Focus.until=0;});}
 
  title("Saran terbaru");latest=new LinearLayout(this);latest.setOrientation(1);box.addView(latest);latest.setOnClickListener(v->select(1));
- button("Lihat rekap sesi   ›",v->select(2));
- page(1);title("Order");button("Hitung jarak & tarif manual   ›",v->Simulation.show(this));row("20 saran terakhir • Bukan transaksi",13,muted,panel);filters(false);filters(true);feed=new LinearLayout(this);feed.setOrientation(1);box.addView(feed);
- page(2);title("Aktivitas");LinearLayout stats=card(box,panel);activityTitle=caption(stats,"",16,white);LinearLayout counts=strip(stats);for(int i=0;i<3;i++){LinearLayout metric=new LinearLayout(this);metric.setOrientation(1);counts.addView(metric,new LinearLayout.LayoutParams(0,-2,1));totals[i]=caption(metric,"0",30,new int[]{mint,gold,coral}[i]);totals[i].setGravity(Gravity.CENTER);totals[i].setTypeface(android.graphics.Typeface.DEFAULT_BOLD);caption(metric,kinds[i+1],14,muted).setGravity(Gravity.CENTER);}caption(stats,"Jumlah saran, bukan transaksi aktual.",13,muted);button("Lihat order   ›",v->select(1));
- title("Profil pengemudi");profile();button("Simulasi tarif & jarak   ›",v->Simulation.show(this));
 
- page(3);title("Setelan");group("Pengemudi");button("Mobil & batas order   ›",v->DriverForm.show(this,false));
- connection=caption(section,"",14,mint);diag=caption(section,"",13,muted);
- button("Diagnostik jarak Lalamove   ›",v->new AlertDialog.Builder(this).setTitle("Pembacaan sesi").setMessage("Aksesibilitas: "+(screen?"terhubung":"mati")+"\n"+diagnostic+"\n"+matchStatus+"\n\nBuka daftar lalu detail Lalamove saat sesi aktif. Notifikasi saja sering tidak memuat km. Tidak ada alamat dalam laporan ini.").setPositiveButton("Tutup",null).show());button("Panduan izin Android   ›",v->wizard());group("Tampilan & suara");
+ page(1);section=card(box,panel);section.setPadding(dp(12),0,dp(12),0);button("Hitung jarak & tarif manual",v->Simulation.show(this));section=null;filters(false);row("ⓘ  20 saran terbaru • Bukan transaksi aktual",13,muted,0xff1b2632);feed=new LinearLayout(this);feed.setOrientation(1);box.addView(feed);
+ page(2);activityTitle=caption(box,"",16,white);LinearLayout stats=card(box,panel);LinearLayout counts=strip(stats);for(int i=0;i<3;i++){LinearLayout metric=new LinearLayout(this);metric.setOrientation(1);metric.setBackground(shape(new int[]{0xff12392f,0xff392f1c,0xff3e2327}[i],9));metric.setPadding(0,dp(6),0,dp(6));counts.addView(metric,new LinearLayout.LayoutParams(0,-2,1));((LinearLayout.LayoutParams)metric.getLayoutParams()).setMargins(dp(3),0,dp(3),0);totals[i]=caption(metric,"0",30,new int[]{mint,gold,coral}[i]);totals[i].setGravity(Gravity.CENTER);totals[i].setTypeface(android.graphics.Typeface.DEFAULT_BOLD);caption(metric,kinds[i+1],14,muted).setGravity(Gravity.CENTER);}caption(stats,"Jumlah saran, bukan transaksi aktual.",13,muted);outline(stats,"Lihat order").setOnClickListener(v->select(1));
+ title("Profil pengemudi");profile();
+
+ page(3);section=card(box,panel);section.setPadding(dp(12),0,dp(12),0);button("Mobil & batas order   ›",v->DriverForm.show(this,false));
+ connection=navItem("");diag=new TextView(this);
+ connection.setOnClickListener(v->new AlertDialog.Builder(this).setTitle("Pembacaan sesi").setMessage("Aksesibilitas: "+(screen?"terhubung":"mati")+"\n"+diagnostic+"\n"+preview+"\n"+matchStatus+"\n\nBuka daftar lalu detail Lalamove saat sesi aktif. Notifikasi saja sering tidak memuat km. Tidak ada alamat dalam laporan ini.").setPositiveButton("Tutup",null).show());button("Panduan izin Android   ›",v->wizard());group("Tampilan & suara");
  hud=navItem("");hud.setOnClickListener(v->{boolean on=ui.getBoolean("hud",false)&&android.provider.Settings.canDrawOverlays(this);ui.edit().putBoolean("hud",!on).apply();if(on)Hud.clear();else if(!android.provider.Settings.canDrawOverlays(this))try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("Aktifkan izin tampil di atas aplikasi lain");}});
  button("Uji HUD   /   3 detik",v->{if(!live&&!Hud.show(this,"AMBIL","GAS   •   SIMULASI","Rp150.000   ·   Jemput 3,2 km",true,null))toast("Aktifkan HUD dan izin overlay terlebih dahulu");else if(live)toast("Hentikan sesi untuk simulasi");});
  String[] modes={"Fokus • AMBIL + CEK senyap","Hanya AMBIL","Panel saja • tanpa saran di notifikasi"};
@@ -158,7 +192,7 @@ page(0);LinearLayout brand=strip(box);TextView logo=cell(brand,"Sortir Pro",23,w
  button("Atur suara & banner Sortir  ›",v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(Exception e){toast("Buka pengaturan notifikasi Sortir");}});
  group("Data & aplikasi");
 button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(false));button("Cek pembaruan GitHub  ›",v->Updates.check(this,true));caption(section,"Cek otomatis tiap 6 jam di luar sesi.",13,muted);
- button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.9.3").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
+ button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.9.4").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
  group("Akses & privasi");
  more("Privasi • Data order tetap di HP","Izin Android bersifat luas. Saat sesi aktif, Sortir hanya memproses teks layar dan notifikasi Lalamove, Gojek, Grab dan Maxim. GPS hanya untuk status sinyal. Jarak berasal dari teks tawaran. Data tetap di HP. Ketukan notifikasi membuka kartu Lalamove yang cocok, bukan menerima order.");
  button("Baca layar   ›   Sortir Pro",v->open("ACCESSIBILITY_SETTINGS"));button("Akses notifikasi   ›   Sortir Pro",v->open("ACTION_NOTIFICATION_LISTENER_SETTINGS"));button("Izinkan lokasi presisi",v->{if(live)toast("Berhenti dulu sebelum mengubah GPS");else requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION"},2);});button("Uji notifikasi contoh",v->{if(Build.VERSION.SDK_INT>=33&&!nm(this).areNotificationsEnabled()){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);return;}nm(this).notify(25,msg(this,"offers","SIMULASI • Lalamove  Rp150.000",judge(0,150000,4,20,DriverForm.load(this))).setTimeoutAfter(10000).build());});
@@ -166,7 +200,7 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  pageFooter();select(b==null?0:b.getInt("tab",0));
  }
  void pageFooter(){LinearLayout frame=root;
- action=row("MULAI KERJA",18,bg,mint);box.removeView(action);LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,-2);foot.setMargins(dp(16),dp(8),dp(16),dp(8));frame.addView(action,foot);action.setMinHeight(dp(buttonHeight));action.setBackground(shape(mint,radius));action.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);action.setGravity(Gravity.CENTER);action.setOnClickListener(v->{if(live){stopService(new Intent(this,Work.class));return;}if(getSharedPreferences("ui",0).getInt("apps",15)==0){toast("Pilih minimal satu platform");return;}if(!nm(this).areNotificationsEnabled()){if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);else appSettings();return;}if(!screen&&!inbox){wizard();return;}try{startForegroundService(new Intent(this,Work.class));}catch(Exception ex){toast("Gagal memulai sesi");}});
+ action=row("MULAI KERJA",18,bg,mint);box.removeView(action);LinearLayout.LayoutParams foot=new LinearLayout.LayoutParams(-1,-2);foot.setMargins(dp(16),dp(8),dp(16),dp(8));frame.addView(action,foot);action.setMinHeight(dp(buttonHeight));action.setBackground(shape(mint,9));action.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);action.setGravity(Gravity.CENTER);action.setOnClickListener(v->{if(live){stopService(new Intent(this,Work.class));return;}if(getSharedPreferences("ui",0).getInt("apps",15)==0){toast("Pilih minimal satu platform");return;}if(!nm(this).areNotificationsEnabled()){if(Build.VERSION.SDK_INT>=33)requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);else appSettings();return;}if(!screen&&!inbox){wizard();return;}try{startForegroundService(new Intent(this,Work.class));}catch(Exception ex){toast("Gagal memulai sesi");}});
 
  LinearLayout nav=strip(root);nav.setBackgroundColor(panel);nav.setPadding(dp(6),dp(6),dp(6),dp(6));
  for(int j=0;j<4;j++){final int i=j;TextView v=tabs[i]=cell(nav,new String[]{"Beranda","Order","Aktivitas","Setelan"}[i],12,white);v.setCompoundDrawablesWithIntrinsicBounds(0,new int[]{R.drawable.home,R.drawable.orders,R.drawable.chart,R.drawable.tune}[i],0,0);v.setCompoundDrawablePadding(dp(4));v.setOnClickListener(x->select(i));}}
@@ -188,20 +222,20 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  void backup(boolean save){if(live){toast("Hentikan sesi terlebih dahulu");return;}try{startActivityForResult(new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(save?"application/octet-stream":"*/*").putExtra(Intent.EXTRA_TITLE,"Sortir.setelan"),save?81:82);}catch(Exception e){toast("Pengelola berkas tidak tersedia");}}
 
  Runnable refresh=new Runnable(){public void run(){SharedPreferences p=pref(Main.this),u=getSharedPreferences("ui",0);String status=(diagnostic+"\n"+preview+"\n"+matchStatus).trim().replace("\n\n","\n");
- connection.setText(screen?"●  Lalamove • Layar terhubung":"●  Lalamove • Layar terputus");connection.setTextColor(screen?mint:gold);
+ connection.setText(screen?"Diagnostik Lalamove • Terhubung  ●":"Diagnostik Lalamove • Terputus  ●");connection.setTextColor(screen?mint:gold);
  if(!status.contentEquals(diag.getText()))diag.setText(status);
  int count=Integer.bitCount(u.getInt("apps",15));
- summary.setText((live?"●  SESI AKTIF":"○  OFFLINE")+"   ·   "+count+" platform");pill(summary,live?mint:muted);
+ summary.setText((live?"●  SESI AKTIF":"○  OFFLINE")+"   ·   "+count+" platform");pill(summary,mint);
  boolean notif=nm(Main.this).areNotificationsEnabled()&&inbox;
- boolean ready=screen&&notif&&gps();access.setText(ready?"✓ Izin siap":"Atur izin  ›");pill(access,ready?mint:gold);
- for(int i=0;i<4;i++){Switch sw=switches[i];boolean active=live&&sw.isChecked()&&(screen||inbox);String label=new String[]{"Lalamove","GoCar","GrabCar","Maxim"}[i];String text=(active?"● ":"○ ")+label;if(!text.contentEquals(sw.getText()))sw.setText(text);sw.setTextColor(active?mint:sw.isChecked()?white:muted);}
+ boolean ready=screen&&notif&&gps();access.setText(ready?"✓ Izin siap":"Atur izin  ›");access.setTextColor(mint);
+ for(int i=0;i<4;i++){Switch sw=switches[i];boolean active=live&&sw.isChecked()&&(screen||inbox);String label=new String[]{"Lalamove","GoCar","GrabCar","Maxim"}[i];String text=label+(sw.isChecked()?"  ●":"  ○");if(!text.contentEquals(sw.getText()))sw.setText(text);sw.setTextColor(active?mint:sw.isChecked()?white:muted);}
 
  state.setText(count==0?"Pilih platform":!nm(Main.this).areNotificationsEnabled()?"Izinkan notifikasi":!screen&&!inbox?"Cek akses order":live?"Sedang memantau":"Siap kerja");
- boolean[] ok={screen,notif,gps()&&(!live||fresh())};for(int i=0;i<3;i++){TextView v=chips[i];String label=new String[]{"Layar","Notif","GPS"}[i]+(ok[i]?" ✓":i==2&&gps()?" …":" !");if(!label.contentEquals(v.getText())){v.setText(label);pill(v,ok[i]?mint:gold);}}
+ boolean[] ok={screen,notif,gps()&&(!live||fresh())};for(int i=0;i<3;i++){TextView v=chips[i];String label=new String[]{"Layar","Notif","GPS"}[i]+(ok[i]?" ✓":i==2&&gps()?" …":" !");if(!label.contentEquals(v.getText())){v.setText(label);v.setTextColor(ok[i]?mint:gold);}}
 
  activityTitle.setText(live?"Sesi aktif":"Sesi terakhir");String[] names={"Ambil","Cek","Tolak"};for(int i=0;i<3;i++)totals[i].setText(p.getInt(names[i].toUpperCase(Locale.ROOT),0)+"");
- String data=p.getString("last","");String key=live+data+p.getInt("seq",0)+":"+p.getInt("revision",0);if(!key.equals(rendered)){rendered=key;latest.removeAllViews();feed.removeAllViews();int seq=p.getInt("seq",0);offerCard(latest,data,seq);offerCard(feed,data,seq);for(int i=1;i<20&&p.contains("old"+i);i++)offerCard(feed,p.getString("old"+i,""),seq-i);if(feed.getChildCount()==0)caption(feed,"Tidak ada saran sesuai filter.",15,muted);}
- hud.setText("HUD melayang    ·    "+(!u.getBoolean("hud",false)?"Nonaktif":android.provider.Settings.canDrawOverlays(Main.this)?"Aktif":"Izinkan overlay"));((GradientDrawable)action.getBackground()).setColor(live?coral:mint);action.setText(live?"Hentikan sesi":"Mulai kerja");h.postDelayed(this,1000);}};
+ String data=p.getString("last","");String key=live+data+p.getInt("seq",0)+":"+p.getInt("revision",0);if(!key.equals(rendered)){rendered=key;paint(p);latest.removeAllViews();feed.removeAllViews();int seq=p.getInt("seq",0);offerCard(latest,data,seq);offerCard(feed,data,seq);for(int i=1;i<20&&p.contains("old"+i);i++)offerCard(feed,p.getString("old"+i,""),seq-i);if(feed.getChildCount()==0)caption(feed,"Tidak ada saran sesuai filter.",15,muted);}
+ hud.setText("HUD melayang    ·    "+(!u.getBoolean("hud",false)?"Nonaktif":android.provider.Settings.canDrawOverlays(Main.this)?"Aktif":"Izinkan overlay"));((GradientDrawable)action.getBackground()).setColor(live?coral:0xff30bc8a);action.setText(live?"Hentikan sesi":"Mulai kerja");h.postDelayed(this,1000);}};
  protected void onResume(){super.onResume();refresh.run();if(wizardAuto){wizardAuto=false;step(next);}else Updates.check(this,false);}protected void onPause(){h.removeCallbacks(refresh);super.onPause();}
  static boolean fresh(){return loc!=null&&loc.hasAccuracy()&&loc.getAccuracy()<=40&&SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos()<20000000000L;}
  public static class Work extends Service implements LocationListener {
