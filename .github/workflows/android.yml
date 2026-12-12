@@ -47,15 +47,15 @@ jobs:
           zip -q raw.apk classes.dex
           zipalign -f 4 raw.apk aligned.apk
           printf '%s' "$SORTIR_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sortir-release.jks"
-          apksigner sign --ks "$RUNNER_TEMP/sortir-release.jks" --ks-pass "pass:$SORTIR_KEYSTORE_PASSWORD" --ks-key-alias "$SORTIR_KEY_ALIAS" --key-pass "pass:$SORTIR_KEY_PASSWORD" --out Sortir-Pro-1.9.0.apk aligned.apk
-          apksigner verify --verbose Sortir-Pro-1.9.0.apk
-          zipalign -c 4 Sortir-Pro-1.9.0.apk
-          sha256sum Sortir-Pro-1.9.0.apk > SHA256SUMS
+          apksigner sign --ks "$RUNNER_TEMP/sortir-release.jks" --ks-pass "pass:$SORTIR_KEYSTORE_PASSWORD" --ks-key-alias "$SORTIR_KEY_ALIAS" --key-pass "pass:$SORTIR_KEY_PASSWORD" --out Sortir-Pro-1.9.1.apk aligned.apk
+          apksigner verify --verbose Sortir-Pro-1.9.1.apk
+          zipalign -c 4 Sortir-Pro-1.9.1.apk
+          sha256sum Sortir-Pro-1.9.1.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: Sortir-Pro-1.9.0-${{ github.run_number }}
+          name: Sortir-Pro-1.9.1-${{ github.run_number }}
           path: |
-            SPro/Sortir-Pro-1.9.0.apk
+            SPro/Sortir-Pro-1.9.1.apk
             SPro/SHA256SUMS
           retention-days: 90
           if-no-files-found: error

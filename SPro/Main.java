@@ -82,6 +82,7 @@ public class Main extends Activity {
  title("Profil pengemudi");row(DriverForm.load(this).summary(),15,muted,panel);button("Simulasi tarif & jarak   ›",v->DriverForm.show(this,true));
 
  page(3);title("Setelan");button("Mobil & batas order   ›",v->DriverForm.show(this,false));
+ diag=row("",15,white,panel);
  button("Diagnostik jarak Lalamove   ›",v->new AlertDialog.Builder(this).setTitle("Pembacaan sesi").setMessage("Aksesibilitas: "+(screen?"terhubung":"mati")+"\n"+diagnostic+"\n"+matchStatus+"\n\nBuka daftar lalu detail Lalamove saat sesi aktif. Notifikasi saja sering tidak memuat km. Tidak ada alamat dalam laporan ini.").setPositiveButton("Tutup",null).show());button("Panduan izin Android   ›",v->wizard());title("Tampilan & suara");
  hud=row("",16,mint,panel);hud.setOnClickListener(v->{boolean on=ui.getBoolean("hud",false)&&android.provider.Settings.canDrawOverlays(this);ui.edit().putBoolean("hud",!on).apply();if(on)Hud.clear();else if(!android.provider.Settings.canDrawOverlays(this))try{startActivity(new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION,android.net.Uri.parse("package:"+getPackageName())));}catch(Exception e){toast("Aktifkan izin tampil di atas aplikasi lain");}});
  button("Uji HUD   /   3 detik",v->{if(!live&&!Hud.show(this,"AMBIL","GAS   •   SIMULASI","Rp150.000   ·   Jemput 3,2 km",true))toast("Aktifkan HUD dan izin overlay terlebih dahulu");else if(live)toast("Hentikan sesi untuk simulasi");});
@@ -92,7 +93,7 @@ public class Main extends Activity {
  button("Atur suara & banner Sortir  ›",v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(Exception e){toast("Buka pengaturan notifikasi Sortir");}});
  title("Data & aplikasi");
 button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(false));button("Cek pembaruan GitHub  ›",v->Updates.check(this,true));row("Cek versi otomatis setiap 6 jam saat membuka panel di luar sesi kerja. Data order tetap di HP.",14,muted,bg);
- button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.9.0").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
+ button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.9.1").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
  title("Akses & privasi");
  row("Izin Android bersifat luas. Saat sesi aktif, Sortir hanya memproses teks layar dan notifikasi Lalamove, Gojek, Grab dan Maxim. GPS hanya untuk status sinyal. Jarak berasal dari teks tawaran. Data tetap di HP. Ketukan notifikasi membuka kartu Lalamove yang cocok, bukan menerima order.",14,muted,bg);
  button("Baca layar   ›   Sortir Pro",v->open("ACCESSIBILITY_SETTINGS"));button("Akses notifikasi   ›   Sortir Pro",v->open("ACTION_NOTIFICATION_LISTENER_SETTINGS"));button("Izinkan lokasi presisi",v->{if(live)toast("Berhenti dulu sebelum mengubah GPS");else requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION"},2);});button("Uji notifikasi contoh",v->{if(Build.VERSION.SDK_INT>=33&&!nm(this).areNotificationsEnabled()){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);return;}nm(this).notify(25,msg(this,"offers","SIMULASI • Lalamove  Rp150.000",judge(0,150000,4,20,DriverForm.load(this))).setTimeoutAfter(10000).build());});
@@ -121,7 +122,9 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  if(request==82){try(java.io.DataInputStream r=new java.io.DataInputStream(getContentResolver().openInputStream(data.getData()))){String magic=r.readUTF();if(!magic.equals("SPRO1")&&!magic.equals("SPRO2"))throw new Exception();String profile=magic.equals("SPRO2")?r.readUTF():u.getString("driver",Profile.DEFAULT);new Profile(profile);int mode=r.readInt(),mask=r.readInt();boolean enabled=r.readBoolean();if(mode<0||mode>2||mask<0||mask>15)throw new Exception();u.edit().putString("driver",profile).putInt("mode",mode).putInt("apps",mask).putBoolean("hud",enabled).apply();toast("Setelan dipulihkan. Periksa izin Android.");recreate();}}}catch(Exception e){toast("Berkas setelan gagal diproses");}}
  void backup(boolean save){if(live){toast("Hentikan sesi terlebih dahulu");return;}try{startActivityForResult(new Intent(save?Intent.ACTION_CREATE_DOCUMENT:Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(save?"application/octet-stream":"*/*").putExtra(Intent.EXTRA_TITLE,"Sortir.setelan"),save?81:82);}catch(Exception e){toast("Pengelola berkas tidak tersedia");}}
 
- Runnable refresh=new Runnable(){public void run(){SharedPreferences p=pref(Main.this),u=getSharedPreferences("ui",0);int count=Integer.bitCount(u.getInt("apps",15));
+ Runnable refresh=new Runnable(){public void run(){SharedPreferences p=pref(Main.this),u=getSharedPreferences("ui",0);String status="Diagnostik Lalamove • "+(live?"aktif":"sesi berhenti")+"\nAksesibilitas: "+(screen?"terhubung":"mati")+"\n"+diagnostic+"\n"+preview+"\n"+matchStatus;
+ if(!status.contentEquals(diag.getText()))diag.setText(status);
+ int count=Integer.bitCount(u.getInt("apps",15));
  summary.setText((live?"●  SESI AKTIF":"○  OFFLINE")+"    •    "+count+" platform");
  state.setText(count==0?"Pilih platform":!nm(Main.this).areNotificationsEnabled()?"Izinkan notifikasi":!screen&&!inbox?"Cek akses order":live?"Sedang memantau":"Siap kerja");
  signal.setText("Layar "+(screen?"✓":"mati")+"   ·   Notif "+(inbox?"✓":"mati")+"   ·   GPS "+(!gps()?"tanpa izin":fresh()?"siap":live?"mencari":"siaga"));
@@ -135,7 +138,7 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  public IBinder onBind(Intent i){return null;}
  public int onStartCommand(Intent i,int flags,int id){if(i!=null&&"STOP".equals(i.getAction())){stopSelf();return START_NOT_STICKY;}channels(this);PendingIntent stop=PendingIntent.getService(this,1,new Intent(this,Work.class).setAction("STOP"),PendingIntent.FLAG_IMMUTABLE);
  startForeground(10,msg(this,"work","Sortir Pro • sesi kerja","Ketuk untuk memeriksa izin dan rekap").setOngoing(true).addAction(android.R.drawable.ic_delete,"Berhenti",stop).build());
- if(!live){pref(this).edit().clear().apply();links.clear();recent.clear();diagnostic="Belum ada layar Lalamove";matchStatus="";Focus.until=0;Arrays.fill(keys,"");live=true;lm=getSystemService(LocationManager.class);for(String provider:new String[]{"gps","network"})try{lm.requestLocationUpdates(provider,5000,0,this);}catch(RuntimeException ignored){}}
+ if(!live){pref(this).edit().clear().apply();links.clear();recent.clear();preview="";diagnostic="Belum ada layar Lalamove";matchStatus="";Focus.until=0;Arrays.fill(keys,"");live=true;lm=getSystemService(LocationManager.class);for(String provider:new String[]{"gps","network"})try{lm.requestLocationUpdates(provider,5000,0,this);}catch(RuntimeException ignored){}}
  return START_NOT_STICKY;}
  public void onLocationChanged(Location l){if(!fresh()||l.getAccuracy()<=40)loc=l;}public void onProviderEnabled(String s){} public void onProviderDisabled(String s){}public void onStatusChanged(String s,int i,Bundle b){}
  public void onDestroy(){live=false;links.clear();Detail.generation++;Hud.clear();loc=null;if(lm!=null)lm.removeUpdates(this);nm(this).cancelAll();super.onDestroy();}
@@ -148,13 +151,16 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  if(i==null)return null;
  return PendingIntent.getActivity(c,100+a,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
  }
+ TextView diag;static String preview="";
  static String diagnostic="Belum ada layar Lalamove",matchStatus="";
  static int lastAdvice=-1;
  static void read(Context c,int a,String raw,boolean ui,PendingIntent original){if(!live||a<0||raw.length()>16000)return;raw=raw.replace('\u00a0',' ').replace('\u202f',' ');String t=raw.toLowerCase(Locale.ROOT);if(ignore(t))return;
- boolean detail=a==0&&ui&&Cards.detail(t);
+ boolean detail=a==0&&ui&&(Cards.detail(t)||(t.contains("dari lokasimu")&&t.contains("barang")&&!t.contains("pesanan segera")));
  if(ui&&a==0){int units=0;Matcher unitMatch=Pattern.compile(Rules.unit).matcher(t);while(unitMatch.find())units++;
  diagnostic=(detail?"Detail":"Daftar / layar lain")+" • angka jarak: "+units+" • tarif unik: "+(fare(t)>0?"ya":"tidak");
- if(detail)matchStatus="Detail belum cocok dengan riwayat";
+ if(detail){Distance snapshot=new Distance(0,0);snapshot.update(raw,3);
+ preview="Detail terakhir • "+new java.text.SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date())+"\n"+snapshot.text();
+ matchStatus=fare(t)<=0?"Tarif tidak unik / tidak terbaca":"Detail belum cocok dengan riwayat";}
  }
  if(a==0&&ui&&!detail){if(t.matches("(?s).*pesanan\\s+segera.*")){List<String> parsed=Cards.parse(raw);diagnostic+=" • kartu: "+parsed.size();for(String card:parsed)read(c,0,card,false,null);return;}}
  if(ui&&!detail&&!offer(t))return;
@@ -224,5 +230,8 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  protected void onServiceConnected(){screen=true;Detail.service=this;}public void onDestroy(){Detail.service=null;screen=false;super.onDestroy();}public void onInterrupt(){}
  int count;
  void collect(AccessibilityNodeInfo n,StringBuilder s,int depth,String pkg){if(n==null||depth>24||++count>350||!pkg.contentEquals(String.valueOf(n.getPackageName())))return;if(n.isVisibleToUser()&&!n.isPassword()){CharSequence t=n.getText();CharSequence desc=n.getContentDescription();if(t!=null&&t.length()>0)s.append(t).append('\n');if(desc!=null&&(t==null||t.length()==0||pkg.equals(packages[0])&&!t.toString().contains(desc)&&Pattern.compile(Rules.unit,Pattern.CASE_INSENSITIVE).matcher(desc).find()))s.append(desc).append('\n');}for(int j=0;j<n.getChildCount()&&count<350;j++)collect(n.getChild(j),s,depth+1,pkg);}
- public void onAccessibilityEvent(AccessibilityEvent e){if(!live||e==null)return;String pkg=String.valueOf(e.getPackageName());int a=app(pkg);if(a<0||(getSharedPreferences("ui",0).getInt("apps",15)&(1<<a))==0)return;StringBuilder b=new StringBuilder();count=0;collect(getRootInActiveWindow(),b,0,pkg);read(this,a,b.toString(),true,null);}}
+ public void onAccessibilityEvent(AccessibilityEvent e){if(!live||e==null)return;String pkg=String.valueOf(e.getPackageName());int a=app(pkg);if(a<0||(getSharedPreferences("ui",0).getInt("apps",15)&(1<<a))==0)return;scan(pkg,a);if(a==0){handler.removeCallbacks(recheck);handler.postDelayed(recheck,600);}}
+ final Handler handler=new Handler(Looper.getMainLooper());
+ final Runnable recheck=()->{if(live&&screen&&Detail.service==this&&(getSharedPreferences("ui",0).getInt("apps",15)&1)!=0)scan(packages[0],0);};
+ void scan(String pkg,int a){StringBuilder b=new StringBuilder();count=0;AccessibilityNodeInfo root=getRootInActiveWindow();if(root==null||!pkg.contentEquals(root.getPackageName()==null?"":root.getPackageName()))return;collect(root,b,0,pkg);read(this,a,b.toString(),true,null);}}
 }

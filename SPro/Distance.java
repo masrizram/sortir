@@ -16,12 +16,16 @@ class Distance {
   Matcher m=Pattern.compile("perkiraan kartu: ([0-9.,]+ *(?:km|m))\\b").matcher(t);
   if(rank==2&&m.find()&&hint.isEmpty())hint=m.group(1);
   double x=Rules.pickup(t),y=Rules.drop(t);
-  if(rank==3&&x>=0&&y<0&&t.contains("dari lokasimu")&&Cards.detail(t)){
-   // Only the single distance immediately following the service type.
-   String pattern="\\bbarang\\s+(?:prioritas|reguler)\\s+"+Rules.unit;
-   Matcher a=Pattern.compile(Rules.unit).matcher(t);int n=0;
-   while(a.find())n++;
-   if(n==2)y=Rules.dist(t,pattern);
+  if(rank==3&&(Cards.detail(t)||t.contains("dari lokasimu"))){
+   // Require a labeled pickup, never guess from reading order alone.
+   Matcher a=Pattern.compile("(?<![\\d.,])"+Rules.unit).matcher(t);
+   int count=0;double other=-1;
+   while(a.find()){
+    count++;
+    if(!t.substring(a.end()).trim().startsWith("dari lokasimu"))
+     other=Double.parseDouble(a.group(1).replace(',','.'))/(a.group(2).equals("m")?1000:1);
+   }
+   if(count==2&&x>=0&&y<0&&other>0&&other<=500&&t.contains("dari lokasimu")&&t.contains("barang")&&!t.contains("pesanan segera"))y=other;
   }
   if(x>=0&&rank>=ps){p=rank==ps&&p!=x?-1:x;ps=rank;}
   if(y>=0&&rank>=ds){d=rank==ds&&d!=y?-1:y;ds=rank;}

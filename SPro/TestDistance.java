@@ -30,6 +30,10 @@ class TestDistance {
  assert r.text().contains("47,00 km");
  assert Rules.judge(0,67350,r.p,r.d).startsWith("TOLAK");
  Distance ambiguous=new Distance(2,0);ambiguous.update(info+"\n5 km",3);assert ambiguous.d<0;
- System.out.println("21 lulus");
+ Distance q=new Distance(0,0);
+ q.update("Ambil Sekarang Barang 24.3 km Sedan ~22.7 km dari lokasimu",3);
+ assert q.p==22.7&&q.d==24.3;
+ Distance z=new Distance(0,0);z.update("Ambil Sekarang Barang 24.3 km",3);assert z.p<0&&z.d<0;
+ System.out.println("23 lulus");
  }
 }
