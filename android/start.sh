@@ -57,11 +57,18 @@ else
 fi
 
 # ---------- 4. jalankan watchdog ----------
-pkill -f "android/watchdog.py" 2>/dev/null
-pkill -f "android/watcher.py" 2>/dev/null
-rm -f "$DATA_DIR/watcher.pid"
+if [ -f "$DATA_DIR/watchdog.pid" ]; then
+  kill "$(cat "$DATA_DIR/watchdog.pid")" 2>/dev/null || true
+  rm -f "$DATA_DIR/watchdog.pid"
+fi
+if [ -f "$DATA_DIR/watcher.pid" ]; then
+  kill "$(cat "$DATA_DIR/watcher.pid")" 2>/dev/null || true
+  rm -f "$DATA_DIR/watcher.pid"
+fi
 : > "$DATA_DIR/RUNNING"
 nohup $PY "$REPO_DIR/android/watchdog.py" >> "$DATA_DIR/watchdog.out" 2>&1 &
+WD_PID=$!
+printf '%s' "$WD_PID" > "$DATA_DIR/watchdog.pid"
 sleep 3
 
 if [ -f "$DATA_DIR/watcher.pid" ]; then

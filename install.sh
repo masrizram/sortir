@@ -1,84 +1,42 @@
 #!/bin/sh
-# install.sh — portable POSIX sh (dulu memakai path bash Termux sehingga gagal).
-set -e
-REPO_DIR="$(cd "$(dirname "$0")" && pwd)"
-mkdir -p "$REPO_DIR/data"
+# Sortir installer — POSIX, aman, hanya menyentuh repo ini.
+set -eu
+REPO_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+DATA_DIR="$REPO_DIR/data"
+mkdir -p "$DATA_DIR"
 
-echo "[1/4] Memeriksa Python..."
-if ! command -v python3 >/dev/null 2>&1 && ! command -v python >/dev/null 2>&1; then
-  echo "  Python belum ada. Termux: pkg install python"
-  exit 1
-fi
-echo "  OK"
+PY=python3
+command -v "$PY" >/dev/null 2>&1 || PY=python
+command -v "$PY" >/dev/null 2>&1 || { echo "Python belum ada. Termux: pkg install python" >&2; exit 1; }
 
-echo "[2/4] Dependensi opsional..."
-if command -v pkg >/dev/null 2>&1; then
-  echo "  Termux terdeteksi — memasang termux-api (butuh konfirmasi)"
-  pkg install -y termux-api >/dev/null 2>&1 || echo "  lewati (boleh dipasang manual)"
-else
-  echo "  bukan Termux — lewati"
-fi
-
-echo "[3/4] Izin eksekusi skrip..."
 chmod +x "$REPO_DIR/android/"*.sh "$REPO_DIR/android/"*.py "$REPO_DIR/cli.py" "$REPO_DIR/bot/"*.py 2>/dev/null || true
 
-echo "[4/4] Mendaftarkan perintah 'sortir' (bukan 'start'/'stop' yang rawan bentrok)..."
-if [ -n "$PREFIX" ] && [ -d "$PREFIX/bin" ]; then
+BIN=
+if [ -n "${PREFIX:-}" ] && [ -d "$PREFIX/bin" ] && [ -w "$PREFIX/bin" ]; then
   BIN="$PREFIX/bin"
-elif [ -w /usr/local/bin ]; then
-  BIN="/usr/local/bin"
-else
-  BIN=""
+elif [ -d /usr/local/bin ] && [ -w /usr/local/bin ]; then
+  BIN=/usr/local/bin
 fi
 if [ -n "$BIN" ]; then
-  cat > "$BIN/sortir" << 'WRAP'
+  cat > "$BIN/sortir" <<WRAP
 #!/bin/sh
-R="$(dirname "$(readlink -f "$0")")"
-for c in "$R/sortir-repo" "$HOME/sortir" "/var/minis/workspace/sortir-git"; do
-  [ -f "$c/android/start.sh" ] && REPO="$c" && break
-done
-[ -z "$REPO" ] && REPO="$(pwd)"
-case "$1" in
-  start) sh "$REPO/android/start.sh" ;;
-  stop)  sh "$REPO/android/stop.sh" ;;
-  status) python3 "$REPO/cli.py" --status ;;
-  check) python3 "$REPO/android/preflight.py" ;;
-  *) echo "pakai: sortir {start|stop|status|check}"; exit 1 ;;
+REPO_DIR=$(printf '%s' "$REPO_DIR")
+PY=python3
+command -v "\$PY" >/dev/null 2>&1 || PY=python
+case "\${1:-}" in
+  start) exec sh "\$REPO_DIR/android/start.sh" ;;
+  stop) exec sh "\$REPO_DIR/android/stop.sh" ;;
+  status) exec "\$PY" "\$REPO_DIR/cli.py" --status ;;
+  check) exec "\$PY" "\$REPO_DIR/android/preflight.py" ;;
+  *) echo 'pakai: sortir {check|start|status|stop}' >&2; exit 2 ;;
 esac
 WRAP
-  chmod +x "$BIN/sortir"
-  echo "  terpasang: $BIN/sortir"
-  echo "  contoh: sortir start  |  sortir status  |  sortir stop"
+  chmod 755 "$BIN/sortir"
+  echo "[OK] perintah terpasang: $BIN/sortir"
 else
-  echo "  tidak ada direktori bin yang bisa ditulis; jalankan manual:"
-  echo "  sh android/start.sh   /   sh android/stop.sh"
+  echo "[INFO] PATH bin tidak bisa ditulis; gunakan sh android/start.sh dari repo ini."
 fi
 
-echo ""
-echo "[OK] Instalasi selesai."
-echo "Langkah berikutnya:"
-echo "  1. sortir check        (pastikan izin siap)"
-echo "  2. sortir start        (mulai bekerja)"
-echo "  3. sortir status       (lihat daemon)"
-echo "  4. sortir stop         (berhenti)"
-echo "__MINIS_DONE_27a6579c_EXIT_$?__"
-cd /var/minis/workspace/sortir-git && ls -la install.sh android/install.sh.new 2>/dev/null; wc -l install.sh 2>/dev/null
-echo "__MINIS_DONE_a01f2374_EXIT_$?__"
-cd /var/minis/workspace/sortir-git && sh install.sh 2>&1 | grep -v "proot info" | tail -12
-echo "__MINIS_DONE_2bcc0bc5_EXIT_$?__"
-pkill -f watchdog.py; pkill -f watcher.py; pkill -f sambung.py; rm -f /var/minis/workspace/sortir-git/data/RUNNING; echo berhenti
-echo "__MINIS_DONE_56b56811_EXIT_$?__"
-echo ok
-echo "__MINIS_DONE_1c9f1ed7_EXIT_$?__"
-echo hidup
-echo "__MINIS_DONE_77e9ac8e_EXIT_$?__"
-echo ok
-echo "__MINIS_DONE_6e07fdc2_EXIT_$?__"
-hostname 2>/dev/null; echo ok
-echo "__MINIS_DONE_2683fd15_EXIT_$?__"
-echo ok
-echo "__MINIS_DONE_f7c23531_EXIT_$?__"
-echo ok
-echo "__MINIS_DONE_c98ee687_EXIT_$?__"
-true
-echo "__MINIS_DONE_b582e492_EXIT_$?__"
+# Verifikasi instalasi tanpa memulai daemon dan tanpa mengubah repo lain.
+"$PY" -m py_compile "$REPO_DIR/cli.py" "$REPO_DIR/android/"*.py "$REPO_DIR/core/"*.py "$REPO_DIR/bot/"*.py
+echo '[OK] Instalasi selesai. Jalankan: sortir check lalu sortir start'

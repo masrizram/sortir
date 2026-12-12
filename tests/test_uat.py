@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-import sys
 import os
+import sys
+import unittest
 
-sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "core"))
-from engine import evaluate_order
+sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."))
+from core.engine import evaluate_order
 
 CASES = [
     ("Lalamove Jagakarsa>PasarMinggu", "goods", 9.7, 6.8, 34952, "REJECT"),
@@ -21,21 +22,12 @@ CASES = [
     ("Sawangan>Pondokmelati 92rb", "goods", 12.5, 13.4, 92491, "TAKE"),
 ]
 
-
-def main():
-    passed = failed = 0
-    print(f"{'#':>2} {'case':34} {'fare':>8} {'pick':>5} {'drop':>5} {'profit':>9} {'actual':7} {'expect':7}")
-    for i, (label, order_type, p_km, d_km, fare, expected) in enumerate(CASES, 1):
-        res = evaluate_order(p_km, d_km, fare, order_type)
-        actual = "TAKE" if res["take"] else "REJECT"
-        ok = actual == expected
-        passed += ok
-        failed += not ok
-        print(f"{i:>2} {label:34} {fare:>8,} {p_km:>5.1f} {d_km:>5.1f} {res['profit']:>9,.0f} "
-              f"{actual:7} {expected:7} {'OK' if ok else 'FAIL'}")
-    print(f"\n{'ALL PASSED' if failed == 0 else 'FAILED'}: {passed}/{len(CASES)}")
-    return 0 if failed == 0 else 1
-
+class UAT(unittest.TestCase):
+    def test_realistic_order_cases(self):
+        for label, kind, pickup, dropoff, fare, expected in CASES:
+            with self.subTest(label=label):
+                result = evaluate_order(pickup, dropoff, fare, kind)
+                self.assertEqual("TAKE" if result["take"] else "REJECT", expected)
 
 if __name__ == "__main__":
-    sys.exit(main())
+    unittest.main(verbosity=2)
