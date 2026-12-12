@@ -48,7 +48,10 @@ public class Main extends Activity {
  void offerCard(LinearLayout parent,String data,int seq){LinearLayout r=card(parent,panel);
  if(data.isEmpty()){caption(r,live?"Menunggu tawaran":"Belum ada tawaran",17,white);caption(r,"Saran muncul saat ada order yang terbaca.",14,muted);return;}
  PendingIntent target=links.get(seq);
- if(target!=null){
+ if(target==null&&data.split("\\n",2)[0].contains("Lalamove")){
+  caption(r,"Buka Lalamove secara manual   ›",15,mint);
+  r.setOnClickListener(v->Detail.manual(this));
+ }else if(target!=null){
   caption(r,"Cari detail di Lalamove   ›",16,mint).setMinHeight(dp(44));
   r.setOnClickListener(v->{
    if(!live||links.get(seq)!=target){toast("Saran sudah tidak aktif");return;}
@@ -88,7 +91,7 @@ public class Main extends Activity {
  button("Atur suara & banner Sortir  ›",v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(Exception e){toast("Buka pengaturan notifikasi Sortir");}});
  title("Data & aplikasi");
 button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(false));button("Cek pembaruan GitHub  ›",v->Updates.check(this,true));row("Cek versi otomatis setiap 6 jam saat membuka panel di luar sesi kerja. Data order tetap di HP.",14,muted,bg);
- button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.8.1").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
+ button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.8.2").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
  title("Akses & privasi");
  row("Izin Android bersifat luas. Saat sesi aktif, Sortir hanya memproses teks layar dan notifikasi Lalamove, Gojek, Grab dan Maxim. Lokasi untuk perkiraan jemput. Data tetap di HP. Ketukan notifikasi membuka kartu Lalamove yang cocok, bukan menerima order.",14,muted,bg);
  button("Baca layar   ›   Sortir Pro",v->open("ACCESSIBILITY_SETTINGS"));button("Akses notifikasi   ›   Sortir Pro",v->open("ACTION_NOTIFICATION_LISTENER_SETTINGS"));button("Izinkan lokasi presisi",v->{if(live)toast("Berhenti dulu sebelum mengubah GPS");else requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION"},2);});button("Uji notifikasi contoh",v->{if(Build.VERSION.SDK_INT>=33&&!nm(this).areNotificationsEnabled()){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);return;}nm(this).notify(25,msg(this,"offers","SIMULASI • Lalamove  Rp150.000",judge(0,150000,4,20)).setTimeoutAfter(10000).build());});
@@ -158,7 +161,7 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  boolean direct=original!=null&&packages[a].equals(original.getCreatorPackage())&&(Build.VERSION.SDK_INT<31||original.isActivity());
  int seq=sp.getInt("seq",0);
  links.remove(seq-20);
- if(a==0&&!route.isEmpty()&&f>0&&!kind.equals("TOLAK")){
+ if(Match.canInspect(a,route,f)){
   links.put(seq,Detail.link(c,route,f,direct?original:null,"sortir:"+UUID.randomUUID()));
  }
  int mode=c.getSharedPreferences("ui",0).getInt("mode",0);if(mode==0&&kind.equals("TOLAK")&&now>=Focus.until)Hud.show(c,kind,title,"Jemput "+km(p)+" km",false);if(!Focus.show(mode,kind,a+key,now))return;boolean floating=Hud.show(c,kind,title,(est?"Est. ":"")+"Jemput "+km(p)+" km · Antar "+km(d)+" km",false);PendingIntent home=launcher(c,a);

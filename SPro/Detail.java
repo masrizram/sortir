@@ -1,13 +1,19 @@
 package id.masrizram.sortir;
 import android.app.*;import android.os.*;import android.content.*;import android.widget.Toast;import android.view.accessibility.*;import java.util.*;
 public class Detail extends Activity{
+ static void manual(Activity a){
+  new AlertDialog.Builder(a).setTitle("Saran lama").setMessage("Detail tidak lagi dicocokkan otomatis. Buka Lalamove untuk memeriksa daftar sendiri?").setNegativeButton("Batal",null).setPositiveButton("Buka",(d,w)->{
+   try{a.startActivity(a.getPackageManager().getLaunchIntentForPackage(Rules.packages[0]));}catch(Exception ex){say(a,"Lalamove tidak dapat dibuka");}
+  }).setOnDismissListener(d->{if(a instanceof Detail)a.finish();}).show();
+ }
  static Main.Screen service;static int generation;
  static PendingIntent link(Context c,String route,int fare,PendingIntent original,String id){
  Intent i=new Intent(c,Detail.class).setAction(id).putExtra("r",route).putExtra("f",fare).putExtra("time",SystemClock.elapsedRealtime()).putExtra("original",original);
  return PendingIntent.getActivity(c,0,i,PendingIntent.FLAG_UPDATE_CURRENT|PendingIntent.FLAG_IMMUTABLE);}
  static void say(Context c,String s){Toast.makeText(c,s,Toast.LENGTH_LONG).show();}
  protected void onCreate(Bundle b){super.onCreate(b);int token=++generation;Intent i=getIntent();String r=i.getStringExtra("r");int f=i.getIntExtra("f",0);
- if(b!=null||(getSharedPreferences("ui",0).getInt("apps",15)&1)==0||!Main.live||SystemClock.elapsedRealtime()-i.getLongExtra("time",0)>23000){say(this,"Sesi atau tawaran sudah berakhir");finish();return;}
+ if(b!=null||(getSharedPreferences("ui",0).getInt("apps",15)&1)==0||!Main.live){say(this,"Sesi atau tawaran sudah berakhir");finish();return;}
+ if(SystemClock.elapsedRealtime()-i.getLongExtra("time",0)>23000){manual(this);return;}
  PendingIntent p=i.getParcelableExtra("original"); boolean opened=false;
  if(p!=null)try{p.send();opened=true;}catch(Exception ignored){}
  if(!opened)try{startActivity(getPackageManager().getLaunchIntentForPackage(Rules.packages[0]));opened=true;}catch(Exception ignored){}
