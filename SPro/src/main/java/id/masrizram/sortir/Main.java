@@ -198,8 +198,8 @@ public class Main extends androidx.appcompat.app.AppCompatActivity {
  }
  public void onCreate(Bundle b){super.onCreate(b);channels(this);getWindow().setStatusBarColor(panel);getWindow().setNavigationBarColor(panel);
  root=new LinearLayout(this);root.setOrientation(1);root.setBackgroundColor(bg);setContentView(root);scroll=new ScrollView(this);root.addView(scroll,new LinearLayout.LayoutParams(-1,0,1));
-page(0);heading=new MaterialToolbar(this);heading.setTitleTextColor(white);heading.setBackgroundColor(panel);root.addView(heading,0,-1,dp(60));
- access=new MaterialButton(this,null,com.google.android.material.R.attr.materialButtonTextStyle);access.setOnClickListener(v->wizard());heading.addView(access,new androidx.appcompat.widget.Toolbar.LayoutParams(-2,-2,Gravity.END|Gravity.CENTER_VERTICAL));
+page(0);heading=new MaterialToolbar(this);heading.setTitleTextColor(white);heading.setBackgroundColor(panel);root.addView(heading,0,new LinearLayout.LayoutParams(-1,dp(60)));
+ access=new MaterialButton(this,null,com.google.android.material.R.attr.materialButtonOutlinedStyle);access.setOnClickListener(v->wizard());heading.addView(access,new androidx.appcompat.widget.Toolbar.LayoutParams(-2,-2,Gravity.END|Gravity.CENTER_VERTICAL));
  LinearLayout hero=card(box,0xff142e2d);
  summary=caption(hero,"",13,mint);summary.setLayoutParams(new LinearLayout.LayoutParams(-2,-2));state=caption(hero,"",25,white);state.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
  LinearLayout sensors=strip(hero);for(int j=0;j<3;j++){chips[j]=cell(sensors,"",13,muted);((LinearLayout.LayoutParams)chips[j].getLayoutParams()).setMargins(dp(2),dp(6),dp(2),0);}
