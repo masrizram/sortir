@@ -12,7 +12,7 @@ class DriverForm {
   Spinner platform=new Spinner(a);if(manual){platform.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_spinner_dropdown_item,Rules.names));col.addView(platform);}
   EditText[] inputs=new EditText[labels.length];
   for(int i=0;i<labels.length;i++){
-   a.caption(col,labels[i],14,Main.muted);EditText e=inputs[i]=new EditText(a);e.setSingleLine(true);
+   a.caption(col,labels[i],14,Main.muted);EditText e=inputs[i]=new EditText(a);e.setSingleLine(true);e.setFontFeatureSettings("tnum");
    if(manual||i>0)e.setInputType(8194);if(!manual)e.setText(p.fields[i]);col.addView(e,-1,-2);
   }
   AlertDialog d=new AlertDialog.Builder(a).setTitle(manual?"Simulasi • tanpa mengubah rekap":"Mobil & batas order").setView(scroll).setPositiveButton(manual?"Hitung":"Simpan",null).setNegativeButton("Tutup",null).create();d.show();
