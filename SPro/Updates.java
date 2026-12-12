@@ -9,12 +9,12 @@ import org.json.*;
 class Updates {
  static final String repo="masrizram/sortir";
  static boolean busy;
- static int newer(String a,String b){String[] x=a.split("[-.]");String[] y=b.split("[-.]");for(int i=0;i<2;i++){int d=Integer.compare(Integer.parseInt(x[i]),Integer.parseInt(y[i]));if(d!=0)return d;}return Integer.compare(y.length,x.length);}
+ static int newer(String a,String b){String[] x=a.split("[-.]");String[] y=b.split("[-.]");for(int i=0;i<3;i++){int d=Integer.compare(i<x.length&&!x[i].equals("beta")?Integer.parseInt(x[i]):0,i<y.length&&!y[i].equals("beta")?Integer.parseInt(y[i]):0);if(d!=0)return d;}return Boolean.compare(b.endsWith("-beta"),a.endsWith("-beta"));}
  static String find(String version)throws Exception{
  HttpURLConnection c=(HttpURLConnection)new URL("https://api.github.com/repos/"+repo+"/releases?per_page=15").openConnection();c.setConnectTimeout(7000);c.setReadTimeout(7000);c.setRequestProperty("User-Agent","Sortir-Pro");c.setInstanceFollowRedirects(false);
  try(BufferedReader r=new BufferedReader(new InputStreamReader(c.getInputStream(),"UTF-8"))){StringBuilder s=new StringBuilder();String line;while((line=r.readLine())!=null){s.append(line);if(s.length()>1500000)throw new IOException();}
  JSONArray list=new JSONArray(s.toString());String link=null;
- for(int i=0;i<list.length();i++){JSONObject item=list.getJSONObject(i);String tag=item.optString("tag_name");if(item.optBoolean("draft")||!tag.matches("v[0-9]{1,5}\\.[0-9]{1,5}(-beta)?")||newer(tag.substring(1),version)<=0)continue;
+ for(int i=0;i<list.length();i++){JSONObject item=list.getJSONObject(i);String tag=item.optString("tag_name");if(item.optBoolean("draft")||!tag.matches("v[0-9]{1,5}\\.[0-9]{1,5}(\\.[0-9]{1,5})?(-beta)?")||newer(tag.substring(1),version)<=0)continue;
  String name="Sortir-Pro-"+tag.substring(1).replace("-beta","")+".apk";JSONArray assets=item.getJSONArray("assets");for(int j=0;j<assets.length();j++){JSONObject f=assets.getJSONObject(j);if(name.equals(f.optString("name"))&&f.optLong("size")>0){version=tag.substring(1);link="https://github.com/"+repo+"/releases/download/"+tag+"/"+name;}}}return link;}finally{c.disconnect();}}
  static void check(Main a,boolean manual){if(Main.live){if(manual)Toast.makeText(a,"Hentikan sesi sebelum memperbarui",1).show();return;}
  android.content.SharedPreferences p=a.getSharedPreferences("updates",0);if(busy||(!manual&&System.currentTimeMillis()-p.getLong("last",0)<21600000))return;busy=true;
