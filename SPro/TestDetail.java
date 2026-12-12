@@ -1,0 +1,2 @@
+package id.masrizram.sortir;
+class TestDetail{public static void main(String[]args){String r=Match.route("[Barang] Depok > Bogor\nSegera Rp120.000");assert r.equals("depok → bogor"):r;assert Match.fits(r,120000,"Depok Bogor Rp120.000");assert !Match.fits(r,120000,"Bogor Depok Rp120.000");assert !Match.fits(r,120000,"Depok Bogor Rp150.000");assert !Match.fits(r,120000,"Depok Bogor Rp120.000 Ambil");assert !Match.fits(r,120000,"Depok Bogor Rp120.000 Geser");assert Match.route("Aaa > Bbb\nCcc > Ddd").isEmpty();System.out.println("7 lulus");}}

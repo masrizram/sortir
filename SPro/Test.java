@@ -1,0 +1,4 @@
+package id.masrizram.sortir;
+import static id.masrizram.sortir.Rules.*;
+class Test {static int n; static void check(boolean b){if(!b)throw new AssertionError(n);n++;}
+public static void main(String[] args){for(int a=0;a<4;a++){check(app(packages[a])==a);check(judge(a,150000,1,-1).startsWith("CEK"));check(judge(a,15000,1,2).startsWith("TOLAK"));check(judge(a,150000,1,15).startsWith("AMBIL"));}check(judge(0,100000,5,20).startsWith("AMBIL"));check(judge(0,99999,1,2).startsWith("TOLAK"));check(judge(0,500000,5.01,5).startsWith("TOLAK"));check(judge(2,20000,2,4.7).startsWith("AMBIL"));check(judge(2,20000,2.1,4).startsWith("TOLAK"));check(fare("Rp 100.000")==100000);check(fare("Rp 100.000 + Rp 5.000")==0);check(offer("GrabCar\nTerima"));check(ignore("bonus hingga rp 5000"));check(pickup("1,5 km dari lokasi jemput")==1.5);check(drop("jarak perjalanan 8,5 km")==8.5);check(pickup("penjemputan berada 800 m")==.8);System.out.println(n+" lulus");}}
