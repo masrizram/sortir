@@ -6,16 +6,19 @@ class Rules {
  static int app(String p){return Arrays.asList(packages).indexOf(p);}
  static String rp(long x){return "Rp"+String.format(Locale.US,"%,d",x).replace(',','.');}
  static String judge(int a,int f,double p,double d){
+ return judge(a,f,p,d,new Profile(Profile.DEFAULT));}
+ static String judge(int a,int f,double p,double d,Profile v){
  boolean l=a==0;
  if(f<=0||f>9999999)return "CEK • Tarif belum jelas";
- if(f<(l?100000:16000))return "TOLAK • Tarif di bawah batas";
+ if(f<(l?v.goods:v.rides))return "TOLAK • Tarif di bawah batas";
  if(!(p>=0&&p<=500))return "CEK • Jarak jemput belum jelas";
- if(l?p>5:p>2&&f<50000)return "TOLAK • Jemput terlalu jauh";
+ if(l?p>v.pickup:p>v.ridePickup&&(v.exception==0||f<v.exception))return "TOLAK • Jemput terlalu jauh";
  if(!(d>0&&d<=500))return "CEK • Jarak antar belum jelas";
  double km=p+d;
  if(km>Math.round(f*10.0/(l?2700:3000))/10.0+1e-8)return "TOLAK • Total jarak terlalu jauh";
- double profit=f*.92-km*(10000./11+600);
- return "AMBIL • Est. laba "+rp(Math.round(profit))+" • Pulang 12 km: "+rp(Math.round(profit-12*(10000./11+600)));
+ double profit=f*.92-km*(double)v.cost;
+ if(profit<=0)return "TOLAK • Biaya jalan melebihi pendapatan";
+ return "AMBIL • Est. laba "+rp(Math.round(profit))+" • Pulang 12 km: "+rp(Math.round(profit-12*(double)v.cost));
  }
  static boolean offer(String s){return Pattern.compile("(?im)^\\s*(terima(?: order| pesanan)?|minta order|ambil order|ambil sekarang|geser untuk mengambil pesanan|accept)\\s*$").matcher(s).find();}
  static boolean ignore(String s){return s.matches("(?s).*(promo|bonus hingga|dibatalkan|selesaikan trip|akhiri perjalanan|sudah sampai|auto tidak aktif|tips untuk|mulai kerja, yuk).*" );}
