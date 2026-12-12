@@ -13,7 +13,7 @@ import java.util.*;
 import java.util.regex.*;
 import static id.masrizram.sortir.Rules.*;
 public class Main extends Activity {
- static Map<String,Long> recent=new HashMap<>();static boolean live,screen,inbox; static Location loc;
+ static Map<String,Distance> recent=new HashMap<>();static boolean live,screen,inbox; static Location loc;
  static int mint=0xff66EDB4,bg=0xff091415,white=0xfff2fcfa,muted=0xffacc6c7;
  static SharedPreferences pref(Context c){return c.getSharedPreferences("local",0);}
  static NotificationManager nm(Context c){return c.getSystemService(NotificationManager.class);}
@@ -91,9 +91,9 @@ public class Main extends Activity {
  button("Atur suara & banner Sortir  ›",v->{try{startActivity(new Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE,getPackageName()));}catch(Exception e){toast("Buka pengaturan notifikasi Sortir");}});
  title("Data & aplikasi");
 button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(false));button("Cek pembaruan GitHub  ›",v->Updates.check(this,true));row("Cek versi otomatis setiap 6 jam saat membuka panel di luar sesi kerja. Data order tetap di HP.",14,muted,bg);
- button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.8.2").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
+ button("Panduan pemasangan & pembaruan  ›",v->new AlertDialog.Builder(this).setTitle("Sortir Pro 1.8.3").setMessage("Pertama kali? Hubungkan baca layar dan akses notifikasi, izinkan lokasi presisi, lalu uji notifikasi.\n\nUntuk memperbarui: hentikan sesi, buka APK resmi dari sumber yang sama, lalu pilih Perbarui. Tidak perlu hapus aplikasi. Periksa kembali izin sebelum bekerja.").setPositiveButton("Mengerti",null).show());
  title("Akses & privasi");
- row("Izin Android bersifat luas. Saat sesi aktif, Sortir hanya memproses teks layar dan notifikasi Lalamove, Gojek, Grab dan Maxim. Lokasi untuk perkiraan jemput. Data tetap di HP. Ketukan notifikasi membuka kartu Lalamove yang cocok, bukan menerima order.",14,muted,bg);
+ row("Izin Android bersifat luas. Saat sesi aktif, Sortir hanya memproses teks layar dan notifikasi Lalamove, Gojek, Grab dan Maxim. GPS hanya untuk status sinyal. Jarak berasal dari teks tawaran. Data tetap di HP. Ketukan notifikasi membuka kartu Lalamove yang cocok, bukan menerima order.",14,muted,bg);
  button("Baca layar   ›   Sortir Pro",v->open("ACCESSIBILITY_SETTINGS"));button("Akses notifikasi   ›   Sortir Pro",v->open("ACTION_NOTIFICATION_LISTENER_SETTINGS"));button("Izinkan lokasi presisi",v->{if(live)toast("Berhenti dulu sebelum mengubah GPS");else requestPermissions(new String[]{"android.permission.ACCESS_COARSE_LOCATION","android.permission.ACCESS_FINE_LOCATION"},2);});button("Uji notifikasi contoh",v->{if(Build.VERSION.SDK_INT>=33&&!nm(this).areNotificationsEnabled()){requestPermissions(new String[]{"android.permission.POST_NOTIFICATIONS"},1);return;}nm(this).notify(25,msg(this,"offers","SIMULASI • Lalamove  Rp150.000",judge(0,150000,4,20)).setTimeoutAfter(10000).build());});
 
  pageFooter();select(b==null?0:b.getInt("tab",0));
@@ -125,7 +125,7 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  state.setText(count==0?"Pilih platform":!nm(Main.this).areNotificationsEnabled()?"Izinkan notifikasi":!screen&&!inbox?"Cek akses order":live?"Sedang memantau":"Siap kerja");
  signal.setText("Layar "+(screen?"✓":"mati")+"   ·   Notif "+(inbox?"✓":"mati")+"   ·   GPS "+(!gps()?"tanpa izin":fresh()?"siap":live?"mencari":"siaga"));
  activityTitle.setText(live?"Sesi aktif":"Sesi terakhir");String[] names={"Ambil","Cek","Tolak"};for(int i=0;i<3;i++)totals[i].setText(p.getInt(names[i].toUpperCase(Locale.ROOT),0)+"\n"+names[i]);
- String data=p.getString("last","");String key=live+data+p.getInt("seq",0);if(!key.equals(rendered)){rendered=key;latest.removeAllViews();feed.removeAllViews();int seq=p.getInt("seq",0);offerCard(latest,data,seq);offerCard(feed,data,seq);for(int i=1;i<20&&p.contains("old"+i);i++)offerCard(feed,p.getString("old"+i,""),seq-i);}
+ String data=p.getString("last","");String key=live+data+p.getInt("seq",0)+":"+p.getInt("revision",0);if(!key.equals(rendered)){rendered=key;latest.removeAllViews();feed.removeAllViews();int seq=p.getInt("seq",0);offerCard(latest,data,seq);offerCard(feed,data,seq);for(int i=1;i<20&&p.contains("old"+i);i++)offerCard(feed,p.getString("old"+i,""),seq-i);}
  hud.setText("HUD melayang    ·    "+(!u.getBoolean("hud",false)?"Nonaktif":android.provider.Settings.canDrawOverlays(Main.this)?"Aktif":"Izinkan overlay"));((GradientDrawable)action.getBackground()).setColor(live?coral:mint);action.setText(live?"Hentikan sesi":"Mulai kerja");h.postDelayed(this,1000);}};
  protected void onResume(){super.onResume();refresh.run();if(wizardAuto){wizardAuto=false;step(next);}else Updates.check(this,false);}protected void onPause(){h.removeCallbacks(refresh);super.onPause();}
  static boolean fresh(){return loc!=null&&loc.hasAccuracy()&&loc.getAccuracy()<=40&&SystemClock.elapsedRealtimeNanos()-loc.getElapsedRealtimeNanos()<20000000000L;}
@@ -147,25 +147,60 @@ button("Cadangkan setelan",v->backup(true));button("Pulihkan setelan",v->backup(
  if(i==null)return null;
  return PendingIntent.getActivity(c,100+a,i,PendingIntent.FLAG_IMMUTABLE|PendingIntent.FLAG_UPDATE_CURRENT);
  }
+ static int lastAdvice=-1;
  static void read(Context c,int a,String raw,boolean ui,PendingIntent original){if(!live||a<0||raw.length()>16000)return;String t=raw.toLowerCase(Locale.ROOT);if(ignore(t))return;
- if(a==0&&ui){if(Cards.detail(t))return;if(t.contains("pesanan segera")){for(String card:Cards.parse(raw))read(c,0,card,false,null);return;}}
- if(ui&&!offer(t))return;
+ boolean detail=a==0&&ui&&Cards.detail(t);
+ if(a==0&&ui&&!detail){if(t.contains("pesanan segera")){for(String card:Cards.parse(raw))read(c,0,card,false,null);return;}}
+ if(ui&&!detail&&!offer(t))return;
  if(!ui&&!t.matches("(?s).*(\\[.+?\\].+?>|order .*masuk|order baru|pesanan baru|tawaran|segera ambil|permintaan perjalanan).*"))return;
- String flat=t.replaceAll("\\s+"," ");int f=fare(flat);double p=pickup(flat),d=drop(flat);boolean est=false;
- if(a==0&&p<0&&f>=100000&&fresh())try{Matcher m=Pattern.compile("\\[.*?\\] *([^>\\n]+)>([^\\n]+)").matcher(t);if(m.find()){org.json.JSONArray x=point(c,m.group(1)),y=point(c,m.group(2));if(x!=null&&y!=null){float[] z=new float[1];Location.distanceBetween(loc.getLatitude(),loc.getLongitude(),x.getDouble(0),x.getDouble(1),z);p=z[0]*.0013;Location.distanceBetween(x.getDouble(0),x.getDouble(1),y.getDouble(0),y.getDouble(1),z);d=z[0]*.0013;est=true;}}}catch(Exception ignored){}
- String result=judge(a,f,p,d);if(est&&result.startsWith("AMBIL"))result="CEK • Perkiraan wilayah saja, pastikan jemput ≤5 km";
- String route=a==0?Match.route(raw):"";String kind=result.split(" ")[0],key=route+f+":"+p+":"+d+":"+kind;long now=SystemClock.elapsedRealtime();if(a==0){if(route.isEmpty()||f<=0)return;String k=route+":"+f;if(recent.size()>300)recent.clear();Long prev=recent.get(k);if(prev!=null&&now-prev<25000)return;recent.put(k,now);}
- if(key.equals(keys[a])&&now-times[a]<45000){times[a]=now;return;}if(a!=0&&!ui&&kind.equals("CEK")&&now-times[a]<4000&&keys[a]!=null&&!keys[a].endsWith("CEK"))return;keys[a]=key;times[a]=now;
- String label=kind.equals("AMBIL")?"GAS":kind.equals("TOLAK")?"SKIP":"CEK";String title=label+" • "+names[a]+(f>0?"  "+rp(f):"");String desc=(route.isEmpty()?"":route+"\n")+(est?"Est. kecamatan · ":"")+"Jemput "+km(p)+" km · Antar "+km(d)+" km\n"+result.substring(kind.length()+3);
- SharedPreferences sp=pref(c);SharedPreferences.Editor edit=sp.edit();for(int j=1;j<20;j++){String from=j==1?"last":"old"+(j-1);if(!sp.contains(from))break;edit.putString("old"+j,sp.getString(from,""));}edit.putInt("seq",sp.getInt("seq",0)+1).putInt(kind,sp.getInt(kind,0)+1).putString("last",new java.text.SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date())+"  "+title+"\n"+desc).apply();
+ String flat=t.replaceAll("\\s+"," ");int f=fare(flat);double p=pickup(flat),d=drop(flat);long now=SystemClock.elapsedRealtime();
+ SharedPreferences sp=pref(c);int top=sp.getInt("seq",0);
+ String route=a==0?Match.route(raw):"";
+ Distance dist=null; boolean correction=false;
+ if(a==0){
+  if(f<=0)return;
+  if(detail&&route.isEmpty()){
+   String clean=" "+Match.clean(raw)+" ";
+   for(Map.Entry<String,Distance> e:recent.entrySet()){
+    String id=e.getKey();if(!id.endsWith(":"+f)||!e.getValue().active(now,top))continue;
+    String candidate=id.substring(0,id.lastIndexOf(':'));String[] pair=candidate.split(" → ");
+    if(pair.length!=2||pair[0].equals(pair[1]))continue;
+    int start=clean.indexOf(" "+pair[0]+" ");if(start<0||clean.indexOf(" "+pair[1]+" ",start+pair[0].length()+1)<0)continue;
+    if(!route.isEmpty())return;route=candidate;
+   }
+  }
+  if(route.isEmpty())return;String id=route+":"+f;
+  dist=recent.get(id);correction=dist!=null&&dist.active(now,top);
+  if(detail&&!correction)return;
+  if(!correction){recent.entrySet().removeIf(e->!e.getValue().active(now,top));dist=new Distance(top+1,now);recent.put(id,dist);}
+  if(!dist.update(raw,detail?3:original==null&&raw.startsWith("[Barang] ")?2:1)&&correction)return;
+  p=dist.p;d=dist.d;
+ }
+ String result=judge(a,f,p,d),kind=result.split(" ")[0],key=route+f+":"+p+":"+d+":"+kind;
+ if(a!=0&&key.equals(keys[a])&&now-times[a]<45000){times[a]=now;return;}if(a!=0&&!ui&&kind.equals("CEK")&&now-times[a]<4000&&keys[a]!=null&&!keys[a].endsWith("CEK"))return;keys[a]=key;times[a]=now;
+ String label=kind.equals("AMBIL")?"GAS":kind.equals("TOLAK")?"SKIP":"CEK";String title=label+" • "+names[a]+(f>0?"  "+rp(f):"");String kmText=dist!=null?dist.text():"Jemput "+km(p)+" km · Antar "+km(d)+" km";
+ String desc=(route.isEmpty()?"":route+"\n")+kmText+"\n"+result.substring(kind.length()+3);
+ SharedPreferences.Editor edit=sp.edit();int seq=correction?dist.seq:top+1;
+ String slot=seq>=top?"last":"old"+(top-seq);
+ String stamp=new java.text.SimpleDateFormat("HH:mm:ss",Locale.US).format(new Date());
+ if(!correction){
+  for(int j=1;j<20;j++){String from=j==1?"last":"old"+(j-1);if(!sp.contains(from))break;edit.putString("old"+j,sp.getString(from,""));}
+  edit.putInt("seq",seq).putInt(kind,sp.getInt(kind,0)+1);
+ }else{
+  stamp=sp.getString(slot,stamp).substring(0,8);
+  if(!kind.equals(dist.kind))edit.putInt(dist.kind,Math.max(0,sp.getInt(dist.kind,0)-1)).putInt(kind,sp.getInt(kind,0)+1);
+ }
+ if(dist!=null)dist.kind=kind;
+ edit.putInt("revision",sp.getInt("revision",0)+1).putString(slot,stamp+"  "+title+"\n"+desc).apply();
+ if(correction&&lastAdvice==seq){nm(c).cancel(40);Hud.clear();Focus.until=0;}
  boolean direct=original!=null&&packages[a].equals(original.getCreatorPackage())&&(Build.VERSION.SDK_INT<31||original.isActivity());
- int seq=sp.getInt("seq",0);
+
  links.remove(seq-20);
- if(Match.canInspect(a,route,f)){
+ if(!correction&&Match.canInspect(a,route,f)){
   links.put(seq,Detail.link(c,route,f,direct?original:null,"sortir:"+UUID.randomUUID()));
  }
- int mode=c.getSharedPreferences("ui",0).getInt("mode",0);if(mode==0&&kind.equals("TOLAK")&&now>=Focus.until)Hud.show(c,kind,title,"Jemput "+km(p)+" km",false);if(!Focus.show(mode,kind,a+key,now))return;boolean floating=Hud.show(c,kind,title,(est?"Est. ":"")+"Jemput "+km(p)+" km · Antar "+km(d)+" km",false);PendingIntent home=launcher(c,a);
- Notification.Builder advice=msg(c,floating||kind.equals("CEK")?"review":"offers",title,desc).setAutoCancel(true).setTimeoutAfter(12000);
+ int mode=c.getSharedPreferences("ui",0).getInt("mode",0);if(mode==0&&kind.equals("TOLAK")&&now>=Focus.until)Hud.show(c,kind,title,kmText,false);if(!Focus.show(mode,kind,a+key,now))return;boolean floating=Hud.show(c,kind,title,kmText,false);PendingIntent home=launcher(c,a);
+ lastAdvice=seq;Notification.Builder advice=msg(c,floating||kind.equals("CEK")?"review":"offers",title,desc).setAutoCancel(true).setTimeoutAfter(12000);
  if(links.containsKey(seq)){
 
  advice.setContentIntent(links.get(seq)).setSubText("Cari detail • "+route);
