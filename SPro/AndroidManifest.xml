@@ -1,4 +1,4 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android" package="id.masrizram.sortir" android:versionCode="19" android:versionName="1.9.5">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
 <uses-permission android:name="android.permission.INTERNET"/>
 <queries><package android:name="com.lalamove.global.driver.sea"/><package android:name="com.gojek.partner"/><package android:name="com.grabtaxi.driver2"/><package android:name="com.taxsee.driver"/></queries>
 <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
@@ -7,7 +7,7 @@
 <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
 <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
 <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
-<application android:allowBackup="false" android:label="Sortir Pro" android:icon="@drawable/logo" android:theme="@android:style/Theme.Material.NoActionBar">
+<application android:allowBackup="false" android:label="Sortir Pro" android:icon="@drawable/logo" android:theme="@style/SortirTheme">
 <activity android:name=".Detail" android:exported="false" android:excludeFromRecents="true" android:taskAffinity="id.masrizram.sortir.detail"/>
 <activity android:name=".Main" android:exported="true" android:launchMode="singleTop"><intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter></activity>
 <service android:name=".Main$Work" android:exported="false" android:foregroundServiceType="location"/>

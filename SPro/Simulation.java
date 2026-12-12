@@ -8,7 +8,7 @@ import static id.masrizram.sortir.Rules.*;
 final class Simulation {
  static void show(Main a){
   Profile p=DriverForm.load(a);
-  Dialog sheet=new Dialog(a);sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
+  Dialog sheet=new com.google.android.material.bottomsheet.BottomSheetDialog(a);sheet.requestWindowFeature(Window.FEATURE_NO_TITLE);
   ScrollView scroll=new ScrollView(a);LinearLayout body=new LinearLayout(a);body.setOrientation(1);
   int pad=a.dp(20);body.setPadding(pad,pad,pad,a.dp(40));body.setBackground(a.shape(Main.panel,Main.radius));scroll.addView(body);
   LinearLayout header=a.strip(body);TextView title=a.cell(header,"Simulasi tarif",21,Main.white);title.setGravity(Gravity.CENTER_VERTICAL);
@@ -20,7 +20,7 @@ final class Simulation {
    String label=new String[]{"Tarif","Jemput","Antar"}[i];LinearLayout row=a.strip(body);row.setPadding(a.dp(10),0,a.dp(10),0);row.setBackground(a.shape(Main.raised,14));((LinearLayout.LayoutParams)row.getLayoutParams()).bottomMargin=a.dp(8);
    TextView key=a.cell(row,label,15,Main.white);key.setGravity(Gravity.CENTER_VERTICAL);
    if(i==0)a.cell(row,"Rp",14,Main.mint).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
-   EditText input=fields[i]=new EditText(a);input.setInputType(8194);input.setSingleLine(true);input.setContentDescription(label);input.setHint(i==0?"100000":"0,0");input.setTextColor(Main.white);input.setFontFeatureSettings("'tnum' 1");input.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);row.addView(input,new LinearLayout.LayoutParams(0,-2,1.5f));
+   EditText input=fields[i]=new com.google.android.material.textfield.TextInputEditText(a);input.setInputType(8194);input.setSingleLine(true);input.setContentDescription(label);input.setHint(i==0?"100000":"0,0");input.setTextColor(Main.white);input.setFontFeatureSettings("'tnum' 1");input.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);row.addView(input,new LinearLayout.LayoutParams(0,-2,1.5f));
    if(i!=0)a.cell(row," km",14,Main.muted).setLayoutParams(new LinearLayout.LayoutParams(-2,-2));
   }
   LinearLayout result=a.card(body,Main.raised);TextView status=a.caption(result,"",16,Main.mint),net=a.caption(result,"",22,Main.white),note=a.caption(result,"",14,Main.muted);
@@ -37,6 +37,6 @@ final class Simulation {
   };
   for(EditText e:fields)e.addTextChangedListener(new TextWatcher(){public void afterTextChanged(Editable t){update.run();}public void beforeTextChanged(CharSequence t,int i,int j,int k){}public void onTextChanged(CharSequence t,int i,int j,int k){}});
   apps.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener(){public void onItemSelected(AdapterView<?> v,View w,int i,long l){update.run();}public void onNothingSelected(AdapterView<?> v){}});
-  update.run();sheet.setContentView(scroll);Window win=sheet.getWindow();win.setBackgroundDrawableResource(android.R.color.transparent);win.setGravity(Gravity.BOTTOM);win.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);sheet.show();win.setLayout(-1,-2);
+  update.run();sheet.setContentView(scroll);sheet.show();
  }
 }

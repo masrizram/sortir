@@ -12,10 +12,10 @@ class DriverForm {
   Spinner platform=new Spinner(a);if(manual){platform.setAdapter(new ArrayAdapter<String>(a,android.R.layout.simple_spinner_dropdown_item,Rules.names));col.addView(platform);}
   EditText[] inputs=new EditText[labels.length];
   for(int i=0;i<labels.length;i++){
-   a.caption(col,labels[i],14,Main.muted);EditText e=inputs[i]=new EditText(a);e.setSingleLine(true);e.setFontFeatureSettings("tnum");
+   a.caption(col,labels[i],14,Main.muted);EditText e=inputs[i]=new com.google.android.material.textfield.TextInputEditText(a);e.setSingleLine(true);e.setFontFeatureSettings("tnum");
    if(manual||i>0)e.setInputType(8194);if(!manual)e.setText(p.fields[i]);col.addView(e,-1,-2);
   }
-  AlertDialog d=new AlertDialog.Builder(a).setTitle(manual?"Simulasi • tanpa mengubah rekap":"Mobil & batas order").setView(scroll).setPositiveButton(manual?"Hitung":"Simpan",null).setNegativeButton("Tutup",null).create();d.show();
+  androidx.appcompat.app.AlertDialog d=new com.google.android.material.dialog.MaterialAlertDialogBuilder(a).setTitle(manual?"Simulasi • tanpa mengubah rekap":"Mobil & batas order").setView(scroll).setPositiveButton(manual?"Hitung":"Simpan",null).setNegativeButton("Tutup",null).create();d.show();
   d.getButton(-1).setOnClickListener(v->{try{
    String[] values=new String[inputs.length];for(int i=0;i<values.length;i++)values[i]=inputs[i].getText().toString().trim();
    if(manual){int f=Profile.money(values[0],1);double x=values[1].equals("0")?0:Profile.km(values[1]),y=Profile.km(values[2]);new AlertDialog.Builder(a).setTitle("Total "+Rules.km(x+y)+" km").setMessage(Rules.judge(platform.getSelectedItemPosition(),f,x,y,p)).setPositiveButton("Kembali",null).show();return;}

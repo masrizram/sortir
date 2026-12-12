@@ -1,0 +1,9 @@
+<resources>
+ <style name="SortirTheme" parent="Theme.Material3.Dark.NoActionBar">
+  <item name="colorPrimary">#5EE3B1</item><item name="colorOnPrimary">#002F21</item>
+  <item name="colorPrimaryContainer">#124D3C</item><item name="colorOnPrimaryContainer">#A0F7D5</item>
+  <item name="colorSecondary">#87D8C6</item><item name="colorSecondaryContainer">#164939</item><item name="colorOnSecondaryContainer">#AEF7DF</item>
+  <item name="colorSurface">#151E20</item><item name="colorOnSurface">#F1F7F6</item><item name="colorOnSurfaceVariant">#B7C9C4</item>
+  <item name="colorOutline">#53716A</item><item name="colorError">#FFAAA5</item><item name="android:windowBackground">#090F11</item>
+ </style>
+</resources>

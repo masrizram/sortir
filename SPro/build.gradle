@@ -1,0 +1,21 @@
+plugins { id 'com.android.application' version '8.7.3' }
+android {
+ namespace 'id.masrizram.sortir'
+ compileSdk 35
+ defaultConfig {
+  applicationId 'id.masrizram.sortir'
+  minSdk 26
+  targetSdk 33
+  versionCode 20
+  versionName '2.0.0'
+ }
+ sourceSets.main {
+  manifest.srcFile 'AndroidManifest.xml'
+  java.srcDirs=['.']
+  java.include '*.java'
+  java.exclude 'Test*.java'
+  res.srcDirs=['res']
+  assets.srcDirs=['assets']
+ }
+}
+dependencies { implementation 'com.google.android.material:material:1.12.0' }
