@@ -3,15 +3,13 @@ on:
   push:
     branches: [main]
     paths: ['SPro/**', '.github/workflows/android.yml']
-  pull_request:
-    paths: ['SPro/**', '.github/workflows/android.yml']
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   apk:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
@@ -20,7 +18,7 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Uji aturan, kartu, detail dan fokus
+      - name: Uji kode Java
         working-directory: SPro
         run: |
           set -eu
@@ -29,31 +27,41 @@ jobs:
       - name: Siapkan SDK
         run: |
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-33' 'build-tools;35.0.0'
-      - name: Buat APK uji tanpa menimpa instalasi utama
+      - name: Build APK release baru
         working-directory: SPro
+        env:
+          SORTIR_KEYSTORE_BASE64: ${{ secrets.SORTIR_KEYSTORE_BASE64 }}
+          SORTIR_KEYSTORE_PASSWORD: ${{ secrets.SORTIR_KEYSTORE_PASSWORD }}
+          SORTIR_KEY_PASSWORD: ${{ secrets.SORTIR_KEY_PASSWORD }}
+          SORTIR_KEY_ALIAS: ${{ secrets.SORTIR_KEY_ALIAS }}
         run: |
           set -eu
           export PATH="$ANDROID_HOME/build-tools/35.0.0:$PATH"
           lib="$ANDROID_HOME/platforms/android-33/android.jar"
           mkdir classes generated
-          sed -e 's/package="id.masrizram.sortir"/package="id.masrizram.sortir.ci"/' -e 's/android:name="\./android:name="id.masrizram.sortir./g' -e 's/id.masrizram.sortir.detail/id.masrizram.sortir.ci.detail/g' -e 's/Sortir Pro/Sortir Pro Uji/g' AndroidManifest.xml > generated/AndroidManifest.xml
           aapt2 compile --dir res -o res.zip
-          aapt2 link -I "$lib" --manifest generated/AndroidManifest.xml --custom-package id.masrizram.sortir -A assets --java generated -o raw.apk res.zip
+          aapt2 link -I "$lib" --manifest AndroidManifest.xml --custom-package id.masrizram.sortir -A assets --java generated -o raw.apk res.zip
           javac --release 8 -cp "$lib" -d classes $(find generated -name R.java) $(ls *.java | grep -v '^Test')
           jar cf code.jar -C classes .
           d8 --lib "$lib" --min-api 26 code.jar
           zip -q raw.apk classes.dex
           zipalign -f 4 raw.apk aligned.apk
-          keytool -genkeypair -alias ci -keystore "$RUNNER_TEMP/ci.p12" -storepass android -keyalg RSA -dname CN=SortirCI -validity 365
-          apksigner sign --ks "$RUNNER_TEMP/ci.p12" --ks-pass pass:android --out Sortir-Uji.apk aligned.apk
-          apksigner verify --verbose Sortir-Uji.apk
-          zipalign -c 4 Sortir-Uji.apk
-          sha256sum Sortir-Uji.apk > SHA256SUMS
+          printf '%s' "$SORTIR_KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/sortir-release.jks"
+          apksigner sign --ks "$RUNNER_TEMP/sortir-release.jks" --ks-pass "pass:$SORTIR_KEYSTORE_PASSWORD" --ks-key-alias "$SORTIR_KEY_ALIAS" --key-pass "pass:$SORTIR_KEY_PASSWORD" --out Sortir-Pro-1.7.0.apk aligned.apk
+          apksigner verify --verbose Sortir-Pro-1.7.0.apk
+          zipalign -c 4 Sortir-Pro-1.7.0.apk
+          sha256sum Sortir-Pro-1.7.0.apk > SHA256SUMS
       - uses: actions/upload-artifact@v4
         with:
-          name: Sortir-Uji-${{ github.run_number }}
+          name: Sortir-Pro-1.7.0-${{ github.run_number }}
           path: |
-            SPro/Sortir-Uji.apk
+            SPro/Sortir-Pro-1.7.0.apk
             SPro/SHA256SUMS
-          retention-days: 14
+          retention-days: 90
           if-no-files-found: error
+      - name: Buat GitHub Release 1.7.0
+        if: startsWith(github.ref, 'refs/tags/v1.7.0')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create v1.7.0 SPro/Sortir-Pro-1.7.0.apk SPro/SHA256SUMS --title 'Sortir Pro 1.7.0' --notes 'APK Android mandiri dengan wizard izin terpadu. Karena signing key v1.6 hilang, hapus v1.6 sebelum memasang versi ini.' --prerelease
