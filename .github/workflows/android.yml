@@ -22,7 +22,7 @@ jobs:
         working-directory: SPro
         run: |
           set -eu
-          javac --release 8 -d test-bin Rules.java Match.java Cards.java Focus.java Distance.java Profile.java Test*.java
+          javac --release 8 -d test-bin src/main/java/id/masrizram/sortir/{Rules,Match,Cards,Focus,Distance,Profile}.java Test*.java
           for t in Test TestDetail Cards Focus TestDistance TestDriver; do java -ea -cp test-bin id.masrizram.sortir.$t; done
       - name: Siapkan SDK
         run: |
